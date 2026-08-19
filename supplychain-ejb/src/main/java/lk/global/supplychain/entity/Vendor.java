@@ -4,6 +4,10 @@ import jakarta.persistence.*;
 
 @Entity
 @Table(name = "vendors")
+@NamedQueries({
+        @NamedQuery(name = "Vendor.findByName", query = "SELECT v FROM Vendor v WHERE v.name = :name"),
+        @NamedQuery(name = "Vendor.findAll", query = "SELECT v FROM Vendor v")
+})
 public class Vendor {
 
     @Id

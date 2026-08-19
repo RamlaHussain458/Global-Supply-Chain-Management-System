@@ -1,0 +1,92 @@
+package lk.global.supplychain.ejb;
+
+import jakarta.ejb.EJB;
+import jakarta.ejb.Stateless;
+import jakarta.ejb.TransactionAttribute;
+import jakarta.ejb.TransactionAttributeType;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import lk.global.supplychain.entity.Shipment;
+import lk.global.supplychain.entity.ShipmentStatus;
+import lk.global.supplychain.entity.User;
+import lk.global.supplychain.exception.CustomsComplianceException;
+import lk.global.supplychain.exception.ShipmentNotFoundException;
+import lk.global.supplychain.util.CustomsDocumentValidator;
+
+import java.time.Instant;
+import java.util.List;
+
+@Stateless
+public class ShipmentServiceBean implements ShipmentService{
+
+    @PersistenceContext(unitName = "SupplyChainPU")
+    private EntityManager em;
+
+    @EJB
+    private AuditLogLocal auditLog;
+
+    @EJB
+    private CarrierGatewayService carrierGateway;
+
+    @Override
+    @TransactionAttribute(TransactionAttributeType.REQUIRED)
+    public Shipment createShipment(Shipment shipment) {
+        shipment.setStatus(ShipmentStatus.PENDING);
+        em.persist(shipment);
+        auditLog.log("Shipment", shipment.getId(), "CREATED", shipment.getCoordinator(),
+                "Shipment " + shipment.getShipmentRef() + " created");
+        return shipment;
+    }
+
+    @Override
+    @TransactionAttribute(TransactionAttributeType.SUPPORTS)
+    public Shipment getShipment(long id) throws ShipmentNotFoundException {
+       Shipment shipment =  em.find(Shipment.class, id);
+       if (shipment == null) {
+           throw new ShipmentNotFoundException("No shipment found with id " + id);
+       }
+        return shipment;
+    }
+
+    @Override
+    @TransactionAttribute(TransactionAttributeType.REQUIRED)
+    public void updateStatus(Long shipmentId, ShipmentStatus newStatus, User actor) throws ShipmentNotFoundException, CustomsComplianceException {
+
+        Shipment shipment = em.find(Shipment.class, shipmentId);
+        if (shipment == null) {
+            throw new ShipmentNotFoundException("No shipment found with id " + shipmentId);
+        }
+
+        if (newStatus == ShipmentStatus.CUSTOMS_CLEARED){
+            CustomsDocumentValidator.validate(shipment);
+        }
+
+        ShipmentStatus oldStatus = shipment.getStatus();
+        shipment.setStatus(newStatus);
+
+        carrierGateway.trackShipment(shipment.getShipmentRef());
+
+        auditLog.log("Shipment", shipment.getId(), "STATUS_CHANGED",actor, oldStatus +" -- "+newStatus);
+
+    }
+
+    @Override
+    @TransactionAttribute(TransactionAttributeType.SUPPORTS)
+    public List<Shipment> findDelayedShipments() {
+
+        return em.createNamedQuery("Shipment.findDelayed", Shipment.class)
+                .setParameter("now", Instant.now())
+                .getResultList();
+    }
+
+    @Override
+    @TransactionAttribute(TransactionAttributeType.NOT_SUPPORTED)
+    public boolean canModify(Shipment shipment, User user) {
+
+        boolean isADmin = user.getRoles().contains("ADMIN");
+        boolean isAssignedCoordinator = shipment.getCoordinator() != null
+                && shipment.getCoordinator().getId().equals(user.getId());
+
+        return isADmin || isAssignedCoordinator;
+    }
+}

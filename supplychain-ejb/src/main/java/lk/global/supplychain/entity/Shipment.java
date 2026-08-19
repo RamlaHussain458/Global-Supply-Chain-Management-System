@@ -35,6 +35,9 @@ public class Shipment {
     @ManyToOne
     private User coordinator;
 
+    private String hsCode;        //Harmonized System code (classifies the goods for customs)
+    private double declaredValue; //declared valu of the shipment contents,for duty/tax assessment
+
     public Long getId() {
         return id;
     }
@@ -105,5 +108,21 @@ public class Shipment {
 
     public void setCoordinator(User coordinator) {
         this.coordinator = coordinator;
+    }
+
+    public String getHsCode() {
+        return hsCode;
+    }
+
+    public void setHsCode(String hsCode) {
+        this.hsCode = hsCode;
+    }
+
+    public double getDeclaredValue() {
+        return declaredValue;
+    }
+
+    public void setDeclaredValue(double declaredValue) {
+        this.declaredValue = declaredValue;
     }
 }

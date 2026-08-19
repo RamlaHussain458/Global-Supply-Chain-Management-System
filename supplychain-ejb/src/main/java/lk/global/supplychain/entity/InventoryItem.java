@@ -4,6 +4,10 @@ import jakarta.persistence.*;
 
 @Entity
 @Table(name = "inventory_items")
+@NamedQueries({
+        @NamedQuery(name = "InventoryItem.findBySku", query = "SELECT i FROM InventoryItem i WHERE i.sku = :sku"),
+        @NamedQuery(name = "InventoryItem.findLowStock", query = "SELECT i FROM InventoryItem i WHERE i.quantityOnHand < i.reorderLevel")
+})
 public class InventoryItem {
 
     @Id

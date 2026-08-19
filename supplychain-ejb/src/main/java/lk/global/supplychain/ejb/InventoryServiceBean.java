@@ -1,0 +1,52 @@
+package lk.global.supplychain.ejb;
+
+
+import jakarta.ejb.Stateless;
+import jakarta.ejb.TransactionAttribute;
+import jakarta.ejb.TransactionAttributeType;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import lk.global.supplychain.entity.InventoryItem;
+import lk.global.supplychain.exception.InsufficientInventoryException;
+
+import java.util.List;
+
+
+@Stateless
+public class InventoryServiceBean implements InventoryService {
+
+    @PersistenceContext(unitName = "SupplyChainPU")
+    private EntityManager em;
+
+    @Override
+    @TransactionAttribute(TransactionAttributeType.REQUIRED)
+    public InventoryItem addItem(InventoryItem item) {
+        em.persist(item);
+        return item;
+    }
+
+    @Override
+    @TransactionAttribute(TransactionAttributeType.REQUIRED)
+    public void adjustStock(String sku, int delta) throws InsufficientInventoryException {
+        InventoryItem item =  em.createNamedQuery("InventoryItem.findBySku", InventoryItem.class)
+                .setParameter("sku", sku)
+                .getSingleResult();
+
+        int newQty = item.getQuantityOnHand() + delta;
+
+        if (newQty < 0){
+            throw new InsufficientInventoryException(
+                    "Insufficient stock for SKU "+ sku +": requested" +(-delta) + ", available " + item.getQuantityOnHand());
+        }
+
+        item.setQuantityOnHand(newQty);
+    }
+
+    @Override
+    @TransactionAttribute(TransactionAttributeType.SUPPORTS)
+    public List<InventoryItem> findLowStock() {
+        return em.createNamedQuery("InventoryItem.findLowStock", InventoryItem.class)
+                .getResultList();
+
+    }
+}

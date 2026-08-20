@@ -9,7 +9,9 @@ import java.time.Instant;
 @NamedQueries({
         @NamedQuery(name = "Shipment.findByRef", query = "SELECT s FROM Shipment s WHERE s.shipmentRef = :ref"),
         @NamedQuery(name = "Shipment.findDelayed",
-                query = "SELECT s FROM Shipment s WHERE s.status = 'IN_TRANSIT' AND s.customsDeadline < :now")
+                query = "SELECT s FROM Shipment s WHERE s.status = 'IN_TRANSIT' AND s.customsDeadline < :now"),
+        @NamedQuery(name = "Shipment.findByVendor", query = "SELECT s FROM Shipment s WHERE s.vendor = :vendor"),
+        @NamedQuery(name = "Shipment.findAll", query = "SELECT s FROM Shipment s ORDER BY s.createdAt DESC")
 })
 public class Shipment {
 

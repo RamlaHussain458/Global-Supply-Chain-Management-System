@@ -16,4 +16,5 @@ public interface ShipmentService {
     void updateStatus(Long shipmentId, ShipmentStatus newStatus, User actor) throws ShipmentNotFoundException, CustomsComplianceException;
     List<Shipment> findDelayedShipments();
     boolean canModify(Shipment shipment, User user);
+    List<Shipment> listAll();
 }

@@ -8,10 +8,12 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lk.global.supplychain.entity.Vendor;
 import lk.global.supplychain.exception.DuplicateVendorException;
+import lk.global.supplychain.interceptor.Audited;
 
 import java.util.List;
 
 @Stateless
+@Audited
 public class VendorServiceBean implements VendorService{
 
     @PersistenceContext(unitName = "SupplyChainPU")

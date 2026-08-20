@@ -6,6 +6,11 @@ import java.time.Instant;
 
 @Entity
 @Table(name = "alerts")
+@NamedQueries({
+        @NamedQuery(name = "Alert.findUnresolvedFor",
+                query = "SELECT a FROM Alert a WHERE a.entityType = :entityType AND a.entityId = :entityId AND a.resolved = false"),
+        @NamedQuery(name = "Alert.findAllUnresolved", query = "SELECT a FROM Alert a WHERE a.resolved = false ORDER BY a.createdAt DESC")
+})
 public class Alert {
 
     @Id

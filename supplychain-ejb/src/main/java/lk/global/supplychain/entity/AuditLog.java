@@ -6,6 +6,9 @@ import java.time.Instant;
 
 @Entity
 @Table(name = "audit_log")
+@NamedQueries({
+        @NamedQuery(name = "AuditLog.purgeOlderThan", query = "DELETE FROM AuditLog a WHERE a.occurredAt < :cutoff")
+})
 public class AuditLog {
 
     @Id

@@ -12,6 +12,7 @@ import lk.global.supplychain.entity.User;
 import lk.global.supplychain.exception.CustomsComplianceException;
 import lk.global.supplychain.exception.ShipmentNotFoundException;
 import lk.global.supplychain.interceptor.Audited;
+import lk.global.supplychain.timer.CustomsDeadlineTimerBean;
 import lk.global.supplychain.util.CustomsDocumentValidator;
 
 import java.time.Instant;
@@ -29,11 +30,15 @@ public class ShipmentServiceBean implements ShipmentService{
     @EJB
     private CarrierGatewayService carrierGateway;
 
+    @EJB
+    private CustomsDeadlineTimerBean customsDeadlineTimerBean;
+
     @Override
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public Shipment createShipment(Shipment shipment) {
         shipment.setStatus(ShipmentStatus.PENDING);
         em.persist(shipment);
+        customsDeadlineTimerBean.scheduleReminder(shipment.getId(), shipment.getCustomsDeadline());
         auditLog.log("Shipment", shipment.getId(), "CREATED", shipment.getCoordinator(),
                 "Shipment " + shipment.getShipmentRef() + " created");
         return shipment;
@@ -66,6 +71,10 @@ public class ShipmentServiceBean implements ShipmentService{
         ShipmentStatus oldStatus = shipment.getStatus();
         shipment.setStatus(newStatus);
 
+        if (newStatus == ShipmentStatus.CUSTOMS_CLEARED || newStatus == ShipmentStatus.DELIVERED) {
+            customsDeadlineTimerBean.cancelReminder(shipmentId);
+        }
+
         carrierGateway.trackShipment(shipment.getShipmentRef());
 
         auditLog.log("Shipment", shipment.getId(), "STATUS_CHANGED",actor, oldStatus +" --> "+newStatus);
@@ -90,5 +99,11 @@ public class ShipmentServiceBean implements ShipmentService{
                 && shipment.getCoordinator().getId().equals(user.getId());
 
         return isADmin || isAssignedCoordinator;
+    }
+
+    @Override
+    @TransactionAttribute(TransactionAttributeType.SUPPORTS)
+    public List<Shipment> listAll() {
+        return em.createQuery("SELECT s FROM Shipment s", Shipment.class).getResultList();
     }
 }

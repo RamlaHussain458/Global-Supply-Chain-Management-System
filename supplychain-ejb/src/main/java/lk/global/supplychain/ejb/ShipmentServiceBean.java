@@ -11,6 +11,7 @@ import lk.global.supplychain.entity.ShipmentStatus;
 import lk.global.supplychain.entity.User;
 import lk.global.supplychain.exception.CustomsComplianceException;
 import lk.global.supplychain.exception.ShipmentNotFoundException;
+import lk.global.supplychain.interceptor.Audited;
 import lk.global.supplychain.util.CustomsDocumentValidator;
 
 import java.time.Instant;
@@ -50,6 +51,7 @@ public class ShipmentServiceBean implements ShipmentService{
 
     @Override
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
+    @Audited
     public void updateStatus(Long shipmentId, ShipmentStatus newStatus, User actor) throws ShipmentNotFoundException, CustomsComplianceException {
 
         Shipment shipment = em.find(Shipment.class, shipmentId);
@@ -66,7 +68,7 @@ public class ShipmentServiceBean implements ShipmentService{
 
         carrierGateway.trackShipment(shipment.getShipmentRef());
 
-        auditLog.log("Shipment", shipment.getId(), "STATUS_CHANGED",actor, oldStatus +" -- "+newStatus);
+        auditLog.log("Shipment", shipment.getId(), "STATUS_CHANGED",actor, oldStatus +" --> "+newStatus);
 
     }
 

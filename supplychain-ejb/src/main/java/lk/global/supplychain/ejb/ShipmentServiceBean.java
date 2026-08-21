@@ -101,9 +101,10 @@ public class ShipmentServiceBean implements ShipmentService{
         return isADmin || isAssignedCoordinator;
     }
 
+
     @Override
     @TransactionAttribute(TransactionAttributeType.SUPPORTS)
     public List<Shipment> listAll() {
-        return em.createQuery("SELECT s FROM Shipment s", Shipment.class).getResultList();
+        return em.createNamedQuery("Shipment.findAll", Shipment.class).getResultList();
     }
 }

@@ -49,4 +49,11 @@ public class InventoryServiceBean implements InventoryService {
                 .getResultList();
 
     }
+
+    @Override
+    @TransactionAttribute(TransactionAttributeType.SUPPORTS)
+    public List<InventoryItem> listAll() {
+        return em.createNamedQuery("InventoryItem.findAll", InventoryItem.class)
+                .getResultList();
+    }
 }

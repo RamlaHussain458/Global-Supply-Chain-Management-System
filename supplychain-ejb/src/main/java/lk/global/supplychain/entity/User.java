@@ -1,5 +1,6 @@
 package lk.global.supplychain.entity;
 
+import jakarta.json.bind.annotation.JsonbTransient;
 import jakarta.persistence.*;
 
 import java.util.HashSet;
@@ -21,6 +22,11 @@ public class User {
     private String email;
 
     private String name;
+
+    // NEVER let this reach a JSON response — any entity that references a
+    // User (AuditLog.performedBy, Shipment.coordinator) would otherwise leak
+    // the PBKDF2 hash through JSON-B's default field serialization.
+    @JsonbTransient
     private String password;
 
     @ElementCollection(fetch = FetchType.EAGER)

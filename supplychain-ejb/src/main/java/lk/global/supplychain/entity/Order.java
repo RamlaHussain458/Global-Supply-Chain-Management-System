@@ -6,6 +6,9 @@ import java.time.Instant;
 
 @Entity
 @Table(name = "orders")
+@NamedQueries({
+        @NamedQuery(name = "Order.findAll", query = "SELECT o FROM Order o ORDER BY o.createdAt DESC")
+})
 public class Order {
 
     @Id

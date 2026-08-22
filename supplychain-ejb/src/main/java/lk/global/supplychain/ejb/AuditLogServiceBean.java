@@ -8,10 +8,12 @@ import jakarta.persistence.PersistenceContext;
 import lk.global.supplychain.entity.AuditLog;
 import lk.global.supplychain.entity.User;
 
-@Stateless
-public class AuditLogServiceBean implements AuditLogLocal{
+import java.util.List;
 
-    @PersistenceContext
+@Stateless
+public class AuditLogServiceBean implements AuditLogLocal {
+
+    @PersistenceContext(unitName = "SupplyChainPU")
     private EntityManager em;
 
     @Override
@@ -24,5 +26,13 @@ public class AuditLogServiceBean implements AuditLogLocal{
         entry.setPerformedBy(performedBy);
         entry.setDetails(details);
         em.persist(entry);
+    }
+
+    @Override
+    @TransactionAttribute(TransactionAttributeType.SUPPORTS)
+    public List<AuditLog> findRecent(int limit) {
+        return em.createQuery("SELECT a FROM AuditLog a ORDER BY a.occurredAt DESC", AuditLog.class)
+                .setMaxResults(limit)
+                .getResultList();
     }
 }

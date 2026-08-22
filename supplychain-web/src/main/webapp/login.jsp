@@ -4,60 +4,66 @@
   Date: 8/21/2026
   Time: 9:20 PM
   To change this template use File | Settings | File Templates.
---%>
-<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+--%><%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Global Supply Chain | Login</title>
-    <style>
-        * { box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f172a; margin: 0; height: 100vh; display: flex; align-items: center; justify-content: center; }
-        .card { background: #1e293b; padding: 40px; border-radius: 12px; width: 360px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
-        .card h1 { color: #f1f5f9; font-size: 22px; margin: 0 0 4px; }
-        .card p { color: #94a3b8; font-size: 13px; margin: 0 0 24px; }
-        input { width: 100%; padding: 12px; margin-bottom: 14px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #f1f5f9; font-size: 14px; }
-        input:focus { outline: none; border-color: #3b82f6; }
-        button { width: 100%; padding: 12px; background: #3b82f6; color: white; border: none; border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer; }
-        button:hover { background: #2563eb; }
-        #msg { color: #f87171; font-size: 13px; margin-top: 12px; text-align: center; min-height: 16px; }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Global Supply Chain — Sign In</title>
+    <link rel="stylesheet" href="assets/css/app.css">
 </head>
-<body>
-<div class="card">
-    <h1>Global Supply Chain</h1>
-    <p>Sign in to the logistics console</p>
-    <input id="email" placeholder="Email" type="email">
-    <input id="password" placeholder="Password" type="password">
-    <button onclick="login()">Sign In</button>
-    <div id="msg"></div>
-</div>
+<body class="login-shell">
+<div class="manifest-card">
+    <svg class="crest" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M24 8 L24 40 M8 24 L40 24" stroke="currentColor" stroke-width="1" opacity="0.5"/>
+        <path d="M13 30 L24 15 L35 30 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <circle cx="24" cy="24" r="2.4" fill="currentColor"/>
+    </svg>
 
-<script>
-    async function login() {
-        const msg = document.getElementById('msg');
-        msg.textContent = '';
-        try {
-            const res = await fetch('/supplychain/api/auth/login', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({
-                    email: document.getElementById('email').value,
-                    password: document.getElementById('password').value
-                })
-            });
-            if (res.ok) {
-                const data = await res.json();
-                sessionStorage.setItem('token', data.accessToken);
-                window.location.href = 'dashboard.jsp';
-            } else {
-                msg.textContent = 'Invalid email or password';
-            }
-        } catch (e) {
-            msg.textContent = 'Could not reach server';
-        }
-    }
-    document.addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
-</script>
+    <h1>Global Supply Chain</h1>
+    <p class="subtitle">// Logistics Console — Access</p>
+
+    <div class="tab-row">
+        <button type="button" id="tabSignIn" class="tab active" onclick="showTab('signin')">Sign In</button>
+        <button type="button" id="tabRegister" class="tab" onclick="showTab('register')">Register</button>
+    </div>
+
+    <form id="loginForm" novalidate>
+        <label class="field-label" for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="username" required>
+
+        <label class="field-label" for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+
+        <button class="btn-primary" type="submit">Sign In</button>
+    </form>
+
+    <form id="registerForm" novalidate style="display:none">
+        <label class="field-label" for="regName">Full Name</label>
+        <input id="regName" name="regName" type="text" required>
+
+        <label class="field-label" for="regEmail">Email</label>
+        <input id="regEmail" name="regEmail" type="email" autocomplete="username" required>
+
+        <label class="field-label" for="regPassword">Password</label>
+        <input id="regPassword" name="regPassword" type="password" autocomplete="new-password" required>
+
+        <button class="btn-primary" type="submit">Create Account</button>
+        <p class="form-note">New accounts start as <b>Customer</b>. Need broader
+            access (customs, warehouse, vendor)? A coordinator can grant it
+            from the Team panel once you're registered.</p>
+    </form>
+
+    <div id="msg"></div>
+
+    <div class="seed-hint">
+        First run? A default coordinator account is seeded on startup:<br>
+        <b>admin@globaltrade.lk</b> / <b>Admin@123</b><br>
+        (remove <code>AdminSeeder</code> before submitting/production use)
+    </div>
+</div>
+<script src="assets/js/login.js"></script>
 </body>
 </html>

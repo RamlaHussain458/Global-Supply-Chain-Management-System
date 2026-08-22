@@ -11,4 +11,5 @@ public interface InventoryService {
     InventoryItem addItem(InventoryItem item);
     void adjustStock(String sku, int delta) throws InsufficientInventoryException;
     List<InventoryItem> findLowStock();
+    List<InventoryItem> listAll();
 }

@@ -6,7 +6,8 @@ import jakarta.persistence.*;
 @Table(name = "inventory_items")
 @NamedQueries({
         @NamedQuery(name = "InventoryItem.findBySku", query = "SELECT i FROM InventoryItem i WHERE i.sku = :sku"),
-        @NamedQuery(name = "InventoryItem.findLowStock", query = "SELECT i FROM InventoryItem i WHERE i.quantityOnHand < i.reorderLevel")
+        @NamedQuery(name = "InventoryItem.findLowStock", query = "SELECT i FROM InventoryItem i WHERE i.quantityOnHand < i.reorderLevel"),
+        @NamedQuery(name = "InventoryItem.findAll", query = "SELECT i FROM InventoryItem i ORDER BY i.name")
 })
 public class InventoryItem {
 

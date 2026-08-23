@@ -6,7 +6,6 @@
   To change this template use File | Settings | File Templates.
 --%>
 
-
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <!DOCTYPE html>
 <html lang="en">
@@ -27,7 +26,7 @@
         </svg>
         <div>
             <h1>Global Supply Chain</h1>
-            <div class="route">LOGISTICS CONSOLE // GLOBALTRADE-LK</div>
+            <div class="route" id="roleLine">LOGISTICS CONSOLE // GLOBALTRADE-LK</div>
         </div>
     </div>
     <button class="btn-logout" onclick="logout()">Sign Out</button>
@@ -35,6 +34,7 @@
 
 <main class="console-main">
     <div>
+        <!-- Shipments: viewable by all authenticated roles (matches ShipmentResource GET) -->
         <div class="panel">
             <h2>Shipments <button class="btn-ghost" onclick="loadShipments()">Refresh</button></h2>
             <table>
@@ -43,7 +43,8 @@
             </table>
         </div>
 
-        <div class="panel">
+        <!-- create shipment: COORDINATOR only -->
+        <div class="panel" data-roles="COORDINATOR">
             <h2>New Shipment</h2>
             <div class="form-row">
                 <input id="ref" placeholder="Shipment ref (e.g. SHIP-1001)">
@@ -55,7 +56,8 @@
             </div>
         </div>
 
-        <div class="panel">
+        <!-- orders list: COORDINATOR, WAREHOUSE_MANAGER, CUSTOMS_AGENT -->
+        <div class="panel" data-roles="COORDINATOR,WAREHOUSE_MANAGER,CUSTOMS_AGENT">
             <h2>Orders <button class="btn-ghost" onclick="loadOrders()">Refresh</button></h2>
             <table>
                 <thead><tr><th>Ref</th><th>Shipment</th><th>Qty</th><th>Status</th></tr></thead>
@@ -63,7 +65,8 @@
             </table>
         </div>
 
-        <div class="panel">
+        <!-- place order: COORDINATOR, WAREHOUSE_MANAGER -->
+        <div class="panel" data-roles="COORDINATOR,WAREHOUSE_MANAGER">
             <h2>Place Order</h2>
             <p class="hint-line">Uses the Shipment ID from the table above, and a SKU from Inventory.</p>
             <div class="form-row">
@@ -75,7 +78,8 @@
             </div>
         </div>
 
-        <div class="panel">
+        <!-- inventory: COORDINATOR, WAREHOUSE_MANAGER -->
+        <div class="panel" data-roles="COORDINATOR,WAREHOUSE_MANAGER">
             <h2>Inventory <button class="btn-ghost" onclick="loadInventory()">Refresh</button></h2>
             <table>
                 <thead><tr><th>SKU</th><th>Name</th><th>On Hand</th><th>Reorder At</th><th>Adjust</th></tr></thead>
@@ -92,28 +96,32 @@
     </div>
 
     <div>
-        <div class="panel">
+        <!-- alerts: COORDINATOR, WAREHOUSE_MANAGER -->
+        <div class="panel" data-roles="COORDINATOR,WAREHOUSE_MANAGER">
             <h2>Unresolved Alerts <button class="btn-ghost" onclick="loadAlerts()">Refresh</button></h2>
             <div id="alertsList"></div>
         </div>
 
-        <div class="panel">
+        <!-- team: COORDINATOR only -->
+        <div class="panel" data-roles="COORDINATOR">
             <h2>Team <button class="btn-ghost" onclick="loadTeam()">Refresh</button></h2>
-            <p class="hint-line">Coordinator-only. Grants a person's role in the system.</p>
+            <p class="hint-line">Grants a person's role in the system.</p>
             <div id="teamList"></div>
         </div>
 
-        <div class="panel">
+        <!-- vendors: view = COORDINATOR, WAREHOUSE_MANAGER. register form inside is COORDINATOR only -->
+        <div class="panel" data-roles="COORDINATOR,WAREHOUSE_MANAGER">
             <h2>Vendors <button class="btn-ghost" onclick="loadVendors()">Refresh</button></h2>
             <div id="vendorsList"></div>
-            <div class="form-row" style="margin-top:12px">
+            <div class="form-row" style="margin-top:12px" data-roles="COORDINATOR">
                 <input id="vendorName" placeholder="Vendor name">
                 <input id="vendorEmail" placeholder="Contact email">
                 <button class="btn-primary" onclick="addVendor()">Register Vendor</button>
             </div>
         </div>
 
-        <div class="panel">
+        <!-- audit log: COORDINATOR only -->
+        <div class="panel" data-roles="COORDINATOR">
             <h2>Audit Log <button class="btn-ghost" onclick="loadAuditLog()">Refresh</button></h2>
             <div id="auditList" class="audit-list"></div>
         </div>

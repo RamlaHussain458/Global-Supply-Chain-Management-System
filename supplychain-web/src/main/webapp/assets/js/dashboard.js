@@ -1,7 +1,41 @@
 const token = sessionStorage.getItem('token');
 if (!token) window.location.href = 'login.jsp';
 
-const GRANTABLE_ROLES = ['CUSTOMER', 'CUSTOMS_AGENT', 'WAREHOUSE_MANAGER', 'VENDOR_REP'];
+// --- decode roles straight out of the JWT payload (base64url, no library needed) ---
+function decodeRoles(jwt) {
+    try {
+        const payload = jwt.split('.')[1];
+        const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
+        const claims = JSON.parse(json);
+        return (claims.roles || '').split(',').map(r => r.trim()).filter(Boolean);
+    } catch (e) {
+        return [];
+    }
+}
+
+const myRoles = decodeRoles(token);
+
+function hasAnyRole(rolesCsv) {
+    const required = rolesCsv.split(',').map(r => r.trim());
+    return required.some(r => myRoles.includes(r));
+}
+
+// Hide anything the current role can't use, and label the header with the role.
+function applyRoleVisibility() {
+    document.querySelectorAll('[data-roles]').forEach(el => {
+        if (!hasAnyRole(el.getAttribute('data-roles'))) {
+            el.style.display = 'none';
+        }
+    });
+    const roleLine = document.getElementById('roleLine');
+    if (roleLine) {
+        roleLine.textContent = 'LOGISTICS CONSOLE // ' + (myRoles.join(', ') || 'UNKNOWN ROLE');
+    }
+}
+
+function canSee(rolesCsv) {
+    return hasAnyRole(rolesCsv);
+}
 
 function authHeaders() {
     return { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
@@ -12,17 +46,12 @@ function logout() {
     window.location.href = 'login.jsp';
 }
 
-// Renders a "restricted" placeholder instead of crashing when a role can't
-// see a given panel (e.g. Audit Log / Team are COORDINATOR-only).
-function restrictedNote(el) {
-    el.innerHTML = '<div class="alert-empty">Restricted to your role — nothing to show here.</div>';
-}
-
 async function loadShipments() {
+    // visible to every authenticated role — no gate needed
     const res = await fetch('api/shipments', { headers: authHeaders() });
     if (res.status === 401) return logout();
     const body = document.getElementById('shipmentsBody');
-    if (res.status === 403) { body.innerHTML = '<tr><td colspan="5" class="alert-empty">Restricted to your role</td></tr>'; return; }
+    const canClearCustoms = hasAnyRole('COORDINATOR,CUSTOMS_AGENT');
     const shipments = await res.json();
     body.innerHTML = shipments.length
         ? ''
@@ -33,7 +62,7 @@ async function loadShipments() {
           <td class="ref">${s.shipmentRef}</td>
           <td>${s.origin} &rarr; ${s.destination}</td>
           <td><span class="badge ${s.status}">${s.status}</span></td>
-          <td><button class="action-btn" onclick="updateStatus(${s.id}, 'CUSTOMS_CLEARED')">Clear customs</button></td>
+          <td>${canClearCustoms ? `<button class="action-btn" onclick="updateStatus(${s.id}, 'CUSTOMS_CLEARED')">Clear customs</button>` : ''}</td>
         </tr>`;
     });
 }
@@ -58,15 +87,14 @@ async function updateStatus(id, status) {
     const res = await fetch(`api/shipments/${id}/status?status=${status}`, { method: 'PUT', headers: authHeaders() });
     if (!res.ok) alert(await res.text());
     loadShipments();
-    loadAlerts();
+    if (canSee('COORDINATOR,WAREHOUSE_MANAGER')) loadAlerts();
 }
 
 async function loadAlerts() {
     const res = await fetch('api/monitoring/alerts', { headers: authHeaders() });
     if (res.status === 401) return logout();
-    const list = document.getElementById('alertsList');
-    if (res.status === 403) return restrictedNote(list);
     const alerts = await res.json();
+    const list = document.getElementById('alertsList');
     list.innerHTML = alerts.length
         ? alerts.map(a => `<div class="alert-item"><strong>${a.alertType}</strong><br>${a.message}</div>`).join('')
         : '<div class="alert-empty">No active alerts</div>';
@@ -75,9 +103,8 @@ async function loadAlerts() {
 async function loadVendors() {
     const res = await fetch('api/vendors', { headers: authHeaders() });
     if (res.status === 401) return logout();
-    const list = document.getElementById('vendorsList');
-    if (res.status === 403) return restrictedNote(list);
     const vendors = await res.json();
+    const list = document.getElementById('vendorsList');
     list.innerHTML = vendors.length
         ? vendors.map(v => `<div class="mini-row"><span class="ref">${v.name}</span><span class="mini-meta">${v.contactEmail || ''} &middot; ${v.performanceRating.toFixed(1)}&#9733;</span></div>`).join('')
         : '<div class="alert-empty">No vendors registered yet</div>';
@@ -90,7 +117,6 @@ async function addVendor() {
         performanceRating: 0
     };
     const res = await fetch('api/vendors', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
-    if (res.status === 403) { alert('Only a coordinator can register vendors.'); return; }
     if (!res.ok) { alert(await res.text() || 'Could not register vendor'); return; }
     document.getElementById('vendorName').value = '';
     document.getElementById('vendorEmail').value = '';
@@ -100,9 +126,8 @@ async function addVendor() {
 async function loadInventory() {
     const res = await fetch('api/inventory', { headers: authHeaders() });
     if (res.status === 401) return logout();
-    const body = document.getElementById('inventoryBody');
-    if (res.status === 403) { body.innerHTML = '<tr><td colspan="5" class="alert-empty">Restricted to your role</td></tr>'; return; }
     const items = await res.json();
+    const body = document.getElementById('inventoryBody');
     body.innerHTML = items.length
         ? ''
         : '<tr><td colspan="5" class="alert-empty">No items yet</td></tr>';
@@ -143,9 +168,8 @@ async function adjustInventory(sku, delta) {
 async function loadOrders() {
     const res = await fetch('api/orders', { headers: authHeaders() });
     if (res.status === 401) return logout();
-    const body = document.getElementById('ordersBody');
-    if (res.status === 403) { body.innerHTML = '<tr><td colspan="4" class="alert-empty">Restricted to your role</td></tr>'; return; }
     const orders = await res.json();
+    const body = document.getElementById('ordersBody');
     body.innerHTML = orders.length
         ? ''
         : '<tr><td colspan="4" class="alert-empty">No orders yet</td></tr>';
@@ -170,10 +194,7 @@ async function placeOrder() {
         quantity: parseInt(document.getElementById('orderQty').value) || 0
     };
     const res = await fetch('api/orders', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
-    if (!res.ok) {
-        alert(await res.text() || 'Could not place order');
-        return;
-    }
+    if (!res.ok) { alert(await res.text() || 'Could not place order'); return; }
     ['orderRef', 'orderShipmentId', 'orderSku', 'orderQty'].forEach(id => document.getElementById(id).value = '');
     loadOrders();
     loadInventory();
@@ -182,9 +203,8 @@ async function placeOrder() {
 async function loadAuditLog() {
     const res = await fetch('api/audit-log?limit=30', { headers: authHeaders() });
     if (res.status === 401) return logout();
-    const list = document.getElementById('auditList');
-    if (res.status === 403) return restrictedNote(list);
     const entries = await res.json();
+    const list = document.getElementById('auditList');
     list.innerHTML = entries.length
         ? entries.map(e => `<div class="audit-row">
             <span class="audit-action">${e.action}</span>
@@ -195,12 +215,22 @@ async function loadAuditLog() {
         : '<div class="alert-empty">No audit entries yet</div>';
 }
 
+const GRANTABLE_ROLES = ['CUSTOMER', 'CUSTOMS_AGENT', 'WAREHOUSE_MANAGER', 'VENDOR_REP'];
+
+function roleLabel(role) {
+    return ({
+        CUSTOMER: 'Customer',
+        CUSTOMS_AGENT: 'Customs Agent',
+        WAREHOUSE_MANAGER: 'Warehouse Manager',
+        VENDOR_REP: 'Vendor Rep'
+    })[role] || role;
+}
+
 async function loadTeam() {
     const res = await fetch('api/users', { headers: authHeaders() });
     if (res.status === 401) return logout();
-    const list = document.getElementById('teamList');
-    if (res.status === 403) return restrictedNote(list);
     const users = await res.json();
+    const list = document.getElementById('teamList');
     list.innerHTML = users.length ? '' : '<div class="alert-empty">No users yet</div>';
     users.forEach(u => {
         const currentRole = (u.roles && u.roles[0]) || 'CUSTOMER';
@@ -218,15 +248,6 @@ async function loadTeam() {
     });
 }
 
-function roleLabel(role) {
-    return ({
-        CUSTOMER: 'Customer',
-        CUSTOMS_AGENT: 'Customs Agent',
-        WAREHOUSE_MANAGER: 'Warehouse Manager',
-        VENDOR_REP: 'Vendor Rep'
-    })[role] || role;
-}
-
 async function assignRole(userId) {
     const role = document.getElementById(`role-${userId}`).value;
     const res = await fetch(`api/users/${userId}/roles`, {
@@ -238,10 +259,13 @@ async function assignRole(userId) {
     loadTeam();
 }
 
-loadShipments();
-loadAlerts();
-loadVendors();
-loadInventory();
-loadOrders();
-loadAuditLog();
-loadTeam();
+// --- boot: hide what this role can't use, then only fetch what's left visible ---
+applyRoleVisibility();
+
+loadShipments(); // always visible
+if (canSee('COORDINATOR,WAREHOUSE_MANAGER,CUSTOMS_AGENT')) loadOrders();
+if (canSee('COORDINATOR,WAREHOUSE_MANAGER')) loadInventory();
+if (canSee('COORDINATOR,WAREHOUSE_MANAGER')) loadAlerts();
+if (canSee('COORDINATOR,WAREHOUSE_MANAGER')) loadVendors();
+if (canSee('COORDINATOR')) loadTeam();
+if (canSee('COORDINATOR')) loadAuditLog();

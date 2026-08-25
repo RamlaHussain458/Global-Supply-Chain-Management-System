@@ -1,7 +1,6 @@
 const token = sessionStorage.getItem('token');
 if (!token) window.location.href = 'login.jsp';
 
-// --- decode roles straight out of the JWT payload (base64url, no library needed) ---
 function decodeRoles(jwt) {
     try {
         const payload = jwt.split('.')[1];
@@ -20,7 +19,6 @@ function hasAnyRole(rolesCsv) {
     return required.some(r => myRoles.includes(r));
 }
 
-// Hide anything the current role can't use, and label the header with the role.
 function applyRoleVisibility() {
     document.querySelectorAll('[data-roles]').forEach(el => {
         if (!hasAnyRole(el.getAttribute('data-roles'))) {
@@ -47,7 +45,6 @@ function logout() {
 }
 
 async function loadShipments() {
-    // visible to every authenticated role — no gate needed
     const res = await fetch('api/shipments', { headers: authHeaders() });
     if (res.status === 401) return logout();
     const body = document.getElementById('shipmentsBody');
@@ -68,12 +65,29 @@ async function loadShipments() {
 }
 
 async function createShipment() {
+    const ref = document.getElementById('ref').value;
+    const origin = document.getElementById('origin').value;
+    const destination = document.getElementById('destination').value;
+    const hsCode = document.getElementById('hsCode').value;
+    const declaredValue = document.getElementById('declaredValue').value;
+
+    const valid = validateForm([
+        { id: 'ref', value: ref, checks: [V.required('Shipment ref is required')] },
+        { id: 'origin', value: origin, checks: [V.required('Origin is required')] },
+        {
+            id: 'destination', value: destination, checks: [
+                V.required('Destination is required'),
+                V.notEqualTo(() => origin, 'Destination must differ from origin')
+            ]
+        },
+        { id: 'hsCode', value: hsCode, checks: [V.required('HS code is required')] },
+        { id: 'declaredValue', value: declaredValue, checks: [V.positiveNumber('Declared value must be greater than 0')] }
+    ]);
+    if (!valid) return;
+
     const body = {
-        shipmentRef: document.getElementById('ref').value,
-        origin: document.getElementById('origin').value,
-        destination: document.getElementById('destination').value,
-        hsCode: document.getElementById('hsCode').value,
-        declaredValue: parseFloat(document.getElementById('declaredValue').value) || 0,
+        shipmentRef: ref, origin, destination, hsCode,
+        declaredValue: parseFloat(declaredValue) || 0,
         customsDeadline: new Date(Date.now() + 5 * 86400000).toISOString(),
         status: 'PENDING'
     };
@@ -111,11 +125,16 @@ async function loadVendors() {
 }
 
 async function addVendor() {
-    const body = {
-        name: document.getElementById('vendorName').value,
-        contactEmail: document.getElementById('vendorEmail').value,
-        performanceRating: 0
-    };
+    const name = document.getElementById('vendorName').value;
+    const email = document.getElementById('vendorEmail').value;
+
+    const valid = validateForm([
+        { id: 'vendorName', value: name, checks: [V.required('Vendor name is required')] },
+        { id: 'vendorEmail', value: email, checks: email ? [V.email('Enter a valid email address')] : [] }
+    ]);
+    if (!valid) return;
+
+    const body = { name, contactEmail: email, performanceRating: 0 };
     const res = await fetch('api/vendors', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
     if (!res.ok) { alert(await res.text() || 'Could not register vendor'); return; }
     document.getElementById('vendorName').value = '';
@@ -147,22 +166,48 @@ async function loadInventory() {
 }
 
 async function addInventoryItem() {
-    const body = {
-        sku: document.getElementById('invSku').value,
-        name: document.getElementById('invName').value,
-        quantityOnHand: parseInt(document.getElementById('invQty').value) || 0,
-        reorderLevel: parseInt(document.getElementById('invReorder').value) || 0
-    };
+    const sku = document.getElementById('invSku').value;
+    const name = document.getElementById('invName').value;
+    const qty = document.getElementById('invQty').value;
+    const reorder = document.getElementById('invReorder').value;
+
+    const valid = validateForm([
+        { id: 'invSku', value: sku, checks: [V.required('SKU is required')] },
+        { id: 'invName', value: name, checks: [V.required('Item name is required')] },
+        { id: 'invQty', value: qty, checks: [V.nonNegativeNumber('Starting quantity cannot be negative')] },
+        { id: 'invReorder', value: reorder, checks: [V.nonNegativeNumber('Reorder level cannot be negative')] }
+    ]);
+    if (!valid) return;
+
+    const body = { sku, name, quantityOnHand: parseInt(qty) || 0, reorderLevel: parseInt(reorder) || 0 };
     const res = await fetch('api/inventory', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
     if (!res.ok) { alert(await res.text() || 'Could not add item'); return; }
     ['invSku', 'invName', 'invQty', 'invReorder'].forEach(id => document.getElementById(id).value = '');
     loadInventory();
+    if (canSee('COORDINATOR,WAREHOUSE_MANAGER,CUSTOMER')) loadProductCatalog();
 }
 
 async function adjustInventory(sku, delta) {
     const res = await fetch(`api/inventory/${sku}/adjust?delta=${delta}`, { method: 'PUT', headers: authHeaders() });
     if (!res.ok) alert(await res.text());
     loadInventory();
+    if (canSee('COORDINATOR,WAREHOUSE_MANAGER,CUSTOMER')) loadProductCatalog();
+}
+
+// Customer-safe product picker for the Place Order form — sku + name +
+// in-stock only, no internal quantities/reorder levels (see
+// InventoryResource.catalog()).
+async function loadProductCatalog() {
+    const res = await fetch('api/inventory/catalog', { headers: authHeaders() });
+    if (res.status === 401) return logout();
+    if (!res.ok) return;
+    const items = await res.json();
+    const select = document.getElementById('orderSku');
+    if (!select) return;
+    const current = select.value;
+    select.innerHTML = '<option value="">Select a product…</option>' +
+        items.map(i => `<option value="${i.sku}" ${!i.inStock ? 'disabled' : ''}>${i.name} (${i.sku})${i.inStock ? '' : ' — out of stock'}</option>`).join('');
+    if (current) select.value = current;
 }
 
 async function loadOrders() {
@@ -184,20 +229,34 @@ async function loadOrders() {
 }
 
 async function placeOrder() {
-    const shipmentId = parseInt(document.getElementById('orderShipmentId').value);
+    const orderRef = document.getElementById('orderRef').value;
+    const shipmentIdRaw = document.getElementById('orderShipmentId').value;
+    const sku = document.getElementById('orderSku').value;
+    const qty = document.getElementById('orderQty').value;
+
+    const valid = validateForm([
+        { id: 'orderRef', value: orderRef, checks: [V.required('Order ref is required')] },
+        { id: 'orderShipmentId', value: shipmentIdRaw, checks: [V.positiveNumber('Enter a valid Shipment ID')] },
+        { id: 'orderSku', value: sku, checks: [V.required('Select a product')] },
+        { id: 'orderQty', value: qty, checks: [V.positiveNumber('Quantity must be greater than 0')] }
+    ]);
+    if (!valid) return;
+
     const body = {
-        order: {
-            orderRef: document.getElementById('orderRef').value,
-            shipment: { id: shipmentId }
-        },
-        sku: document.getElementById('orderSku').value,
-        quantity: parseInt(document.getElementById('orderQty').value) || 0
+        order: { orderRef, shipment: { id: parseInt(shipmentIdRaw) } },
+        sku,
+        quantity: parseInt(qty) || 0
     };
     const res = await fetch('api/orders', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
     if (!res.ok) { alert(await res.text() || 'Could not place order'); return; }
-    ['orderRef', 'orderShipmentId', 'orderSku', 'orderQty'].forEach(id => document.getElementById(id).value = '');
+    ['orderRef', 'orderShipmentId', 'orderSku', 'orderQty'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el.tagName === 'SELECT') el.value = ''; else el.value = '';
+    });
     loadOrders();
-    loadInventory();
+    if (canSee('COORDINATOR,WAREHOUSE_MANAGER')) loadInventory();
+    if (canSee('COORDINATOR,WAREHOUSE_MANAGER,CUSTOMER')) loadProductCatalog();
+    loadShipments(); // a PENDING shipment may now be "yours" — refresh the list
 }
 
 async function loadAuditLog() {
@@ -259,12 +318,12 @@ async function assignRole(userId) {
     loadTeam();
 }
 
-// --- boot: hide what this role can't use, then only fetch what's left visible ---
 applyRoleVisibility();
 
-loadShipments(); // always visible
-if (canSee('COORDINATOR,WAREHOUSE_MANAGER,CUSTOMS_AGENT')) loadOrders();
+loadShipments();
+if (canSee('COORDINATOR,WAREHOUSE_MANAGER,CUSTOMS_AGENT,CUSTOMER')) loadOrders();
 if (canSee('COORDINATOR,WAREHOUSE_MANAGER')) loadInventory();
+if (canSee('COORDINATOR,WAREHOUSE_MANAGER,CUSTOMER')) loadProductCatalog();
 if (canSee('COORDINATOR,WAREHOUSE_MANAGER')) loadAlerts();
 if (canSee('COORDINATOR,WAREHOUSE_MANAGER')) loadVendors();
 if (canSee('COORDINATOR')) loadTeam();

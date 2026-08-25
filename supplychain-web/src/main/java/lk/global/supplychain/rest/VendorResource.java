@@ -9,8 +9,12 @@ import lk.global.supplychain.ejb.VendorService;
 import lk.global.supplychain.entity.Vendor;
 import lk.global.supplychain.exception.DuplicateVendorException;
 
+import java.util.regex.Pattern;
+
 @Path("/vendors")
 public class VendorResource {
+
+    private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
     @EJB
     private VendorService vendorService;
@@ -19,6 +23,13 @@ public class VendorResource {
     @RolesAllowed({"COORDINATOR"})
     @Consumes(MediaType.APPLICATION_JSON)
     public Response register(Vendor vendor) {
+        if (vendor == null || vendor.getName() == null || vendor.getName().isBlank()) {
+            return Response.status(Response.Status.BAD_REQUEST).entity("Vendor name is required").build();
+        }
+        String email = vendor.getContactEmail();
+        if (email != null && !email.isBlank() && !EMAIL.matcher(email).matches()) {
+            return Response.status(Response.Status.BAD_REQUEST).entity("Contact email is not valid").build();
+        }
         try {
             vendorService.registerVendor(vendor);
             return Response.status(Response.Status.CREATED).build();

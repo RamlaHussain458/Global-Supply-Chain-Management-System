@@ -4,13 +4,15 @@
   Date: 8/21/2026
   Time: 9:20 PM
   To change this template use File | Settings | File Templates.
---%><%@ page contentType="text/html;charset=UTF-8" language="java" %>
+--%>
+
+<%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Global Supply Chain — Sign In</title>
+    <title>Global Supply Chain | Sign In</title>
     <link rel="stylesheet" href="assets/css/app.css">
 </head>
 <body class="login-shell">
@@ -48,7 +50,7 @@
         <input id="regEmail" name="regEmail" type="email" autocomplete="username" required>
 
         <label class="field-label" for="regPassword">Password</label>
-        <input id="regPassword" name="regPassword" type="password" autocomplete="new-password" required>
+        <input id="regPassword" name="regPassword" type="password" autocomplete="new-password" required minlength="8">
 
         <button class="btn-primary" type="submit">Create Account</button>
         <p class="form-note">New accounts start as <b>Customer</b>. Need broader
@@ -64,6 +66,8 @@
         (remove <code>AdminSeeder</code> before submitting/production use)
     </div>
 </div>
+<script src="assets/js/validation.js"></script>
 <script src="assets/js/login.js"></script>
 </body>
 </html>
+

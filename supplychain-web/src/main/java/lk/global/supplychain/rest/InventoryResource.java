@@ -9,12 +9,16 @@ import lk.global.supplychain.ejb.InventoryService;
 import lk.global.supplychain.entity.InventoryItem;
 import lk.global.supplychain.exception.InsufficientInventoryException;
 
+import java.util.List;
+
 @Path("/inventory")
 public class InventoryResource {
 
     @EJB
     private InventoryService inventoryService;
 
+    // Full operational view — internal roles only (exact stock counts,
+    // reorder thresholds, etc. shouldn't be customer-visible).
     @GET
     @RolesAllowed({"COORDINATOR", "WAREHOUSE_MANAGER"})
     @Produces(MediaType.APPLICATION_JSON)
@@ -22,10 +26,47 @@ public class InventoryResource {
         return Response.ok(inventoryService.listAll()).build();
     }
 
+    public static class CatalogItem {
+        public String sku;
+        public String name;
+        public boolean inStock;
+
+        public CatalogItem(InventoryItem item) {
+            this.sku = item.getSku();
+            this.name = item.getName();
+            this.inStock = item.getQuantityOnHand() > 0;
+        }
+    }
+
+    // Minimal, customer-safe catalog — just enough to pick a product when
+    // placing an order. No quantities, no reorder levels, no vendor info.
+    @GET
+    @Path("/catalog")
+    @RolesAllowed({"COORDINATOR", "WAREHOUSE_MANAGER", "CUSTOMER"})
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response catalog() {
+        List<CatalogItem> items = inventoryService.listAll().stream()
+                .map(CatalogItem::new)
+                .toList();
+        return Response.ok(items).build();
+    }
+
     @POST
     @RolesAllowed({"COORDINATOR", "WAREHOUSE_MANAGER"})
     @Consumes(MediaType.APPLICATION_JSON)
     public Response addItem(InventoryItem item) {
+        if (item == null || item.getSku() == null || item.getSku().isBlank()) {
+            return Response.status(Response.Status.BAD_REQUEST).entity("SKU is required").build();
+        }
+        if (item.getName() == null || item.getName().isBlank()) {
+            return Response.status(Response.Status.BAD_REQUEST).entity("Item name is required").build();
+        }
+        if (item.getQuantityOnHand() < 0) {
+            return Response.status(Response.Status.BAD_REQUEST).entity("Starting quantity cannot be negative").build();
+        }
+        if (item.getReorderLevel() < 0) {
+            return Response.status(Response.Status.BAD_REQUEST).entity("Reorder level cannot be negative").build();
+        }
         inventoryService.addItem(item);
         return Response.status(Response.Status.CREATED).build();
     }
@@ -34,6 +75,9 @@ public class InventoryResource {
     @Path("/{sku}/adjust")
     @RolesAllowed({"COORDINATOR", "WAREHOUSE_MANAGER"})
     public Response adjustStock(@PathParam("sku") String sku, @QueryParam("delta") int delta) {
+        if (delta == 0) {
+            return Response.status(Response.Status.BAD_REQUEST).entity("delta must not be zero").build();
+        }
         try {
             inventoryService.adjustStock(sku, delta);
             return Response.ok().build();

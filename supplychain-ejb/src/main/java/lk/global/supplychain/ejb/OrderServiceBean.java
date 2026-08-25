@@ -9,6 +9,7 @@ import jakarta.persistence.PersistenceContext;
 import lk.global.supplychain.entity.Order;
 import lk.global.supplychain.entity.OrderStatus;
 import lk.global.supplychain.entity.Shipment;
+import lk.global.supplychain.entity.User;
 import lk.global.supplychain.exception.InsufficientInventoryException;
 import lk.global.supplychain.exception.ShipmentNotFoundException;
 
@@ -25,15 +26,13 @@ public class OrderServiceBean implements OrderService {
 
     @Override
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
-    public Order placeOrder(Order order, String sku, int quantity) throws InsufficientInventoryException, ShipmentNotFoundException {
+    public Order placeOrder(Order order, String sku, int quantity, User customer)
+            throws InsufficientInventoryException, ShipmentNotFoundException {
 
         if (order.getShipment() == null || order.getShipment().getId() == null) {
             throw new ShipmentNotFoundException("Order references a non-existent shipment");
         }
 
-        // was: em.find(Shipment.class, order.getShipment()) — passed the whole
-        // Shipment entity as the primary key argument instead of its id, which
-        // throws IllegalArgumentException at runtime (find() expects a Long here).
         Shipment shipment = em.find(Shipment.class, order.getShipment().getId());
         if (shipment == null) {
             throw new ShipmentNotFoundException("Order references a non-existent shipment");
@@ -41,6 +40,7 @@ public class OrderServiceBean implements OrderService {
 
         inventoryService.adjustStock(sku, -quantity);
         order.setShipment(shipment);
+        order.setCustomer(customer);
         order.setQuantity(quantity);
         order.setStatus(OrderStatus.PLACED);
         em.persist(order);
@@ -52,5 +52,13 @@ public class OrderServiceBean implements OrderService {
     @TransactionAttribute(TransactionAttributeType.SUPPORTS)
     public List<Order> listAll() {
         return em.createNamedQuery("Order.findAll", Order.class).getResultList();
+    }
+
+    @Override
+    @TransactionAttribute(TransactionAttributeType.SUPPORTS)
+    public List<Order> listForCustomer(Long customerId) {
+        return em.createNamedQuery("Order.findByCustomer", Order.class)
+                .setParameter("customerId", customerId)
+                .getResultList();
     }
 }

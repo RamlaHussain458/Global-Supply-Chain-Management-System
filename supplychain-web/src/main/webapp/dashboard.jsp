@@ -5,7 +5,6 @@
   Time: 9:21 PM
   To change this template use File | Settings | File Templates.
 --%>
-
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <!DOCTYPE html>
 <html lang="en">
@@ -34,7 +33,6 @@
 
 <main class="console-main">
     <div>
-        <!-- Shipments: viewable by all authenticated roles (matches ShipmentResource GET) -->
         <div class="panel">
             <h2>Shipments <button class="btn-ghost" onclick="loadShipments()">Refresh</button></h2>
             <table>
@@ -43,7 +41,6 @@
             </table>
         </div>
 
-        <!-- create shipment: COORDINATOR only -->
         <div class="panel" data-roles="COORDINATOR">
             <h2>New Shipment</h2>
             <div class="form-row">
@@ -56,8 +53,7 @@
             </div>
         </div>
 
-        <!-- orders list: COORDINATOR, WAREHOUSE_MANAGER, CUSTOMS_AGENT -->
-        <div class="panel" data-roles="COORDINATOR,WAREHOUSE_MANAGER,CUSTOMS_AGENT">
+        <div class="panel" data-roles="COORDINATOR,WAREHOUSE_MANAGER,CUSTOMS_AGENT,CUSTOMER">
             <h2>Orders <button class="btn-ghost" onclick="loadOrders()">Refresh</button></h2>
             <table>
                 <thead><tr><th>Ref</th><th>Shipment</th><th>Qty</th><th>Status</th></tr></thead>
@@ -65,20 +61,20 @@
             </table>
         </div>
 
-        <!-- place order: COORDINATOR, WAREHOUSE_MANAGER -->
-        <div class="panel" data-roles="COORDINATOR,WAREHOUSE_MANAGER">
+        <div class="panel" data-roles="COORDINATOR,WAREHOUSE_MANAGER,CUSTOMER">
             <h2>Place Order</h2>
-            <p class="hint-line">Uses the Shipment ID from the table above, and a SKU from Inventory.</p>
+            <p class="hint-line">Pick a product and use the Shipment ID from a PENDING shipment above.</p>
             <div class="form-row">
                 <input id="orderRef" placeholder="Order ref (e.g. ORD-1001)">
                 <input id="orderShipmentId" placeholder="Shipment ID" type="number">
-                <input id="orderSku" placeholder="SKU">
+                <select id="orderSku">
+                    <option value="">Select a product…</option>
+                </select>
                 <input id="orderQty" placeholder="Quantity" type="number">
                 <button class="btn-primary" onclick="placeOrder()">Place Order</button>
             </div>
         </div>
 
-        <!-- inventory: COORDINATOR, WAREHOUSE_MANAGER -->
         <div class="panel" data-roles="COORDINATOR,WAREHOUSE_MANAGER">
             <h2>Inventory <button class="btn-ghost" onclick="loadInventory()">Refresh</button></h2>
             <table>
@@ -96,20 +92,17 @@
     </div>
 
     <div>
-        <!-- alerts: COORDINATOR, WAREHOUSE_MANAGER -->
         <div class="panel" data-roles="COORDINATOR,WAREHOUSE_MANAGER">
             <h2>Unresolved Alerts <button class="btn-ghost" onclick="loadAlerts()">Refresh</button></h2>
             <div id="alertsList"></div>
         </div>
 
-        <!-- team: COORDINATOR only -->
         <div class="panel" data-roles="COORDINATOR">
             <h2>Team <button class="btn-ghost" onclick="loadTeam()">Refresh</button></h2>
             <p class="hint-line">Grants a person's role in the system.</p>
             <div id="teamList"></div>
         </div>
 
-        <!-- vendors: view = COORDINATOR, WAREHOUSE_MANAGER. register form inside is COORDINATOR only -->
         <div class="panel" data-roles="COORDINATOR,WAREHOUSE_MANAGER">
             <h2>Vendors <button class="btn-ghost" onclick="loadVendors()">Refresh</button></h2>
             <div id="vendorsList"></div>
@@ -120,7 +113,6 @@
             </div>
         </div>
 
-        <!-- audit log: COORDINATOR only -->
         <div class="panel" data-roles="COORDINATOR">
             <h2>Audit Log <button class="btn-ghost" onclick="loadAuditLog()">Refresh</button></h2>
             <div id="auditList" class="audit-list"></div>
@@ -128,6 +120,7 @@
     </div>
 </main>
 
+<script src="assets/js/validation.js"></script>
 <script src="assets/js/dashboard.js"></script>
 </body>
-</html>
+</htm

@@ -7,7 +7,9 @@ import java.time.Instant;
 @Entity
 @Table(name = "orders")
 @NamedQueries({
-        @NamedQuery(name = "Order.findAll", query = "SELECT o FROM Order o ORDER BY o.createdAt DESC")
+        @NamedQuery(name = "Order.findAll", query = "SELECT o FROM Order o ORDER BY o.createdAt DESC"),
+        @NamedQuery(name = "Order.findByCustomer",
+                query = "SELECT o FROM Order o WHERE o.customer.id = :customerId ORDER BY o.createdAt DESC")
 })
 public class Order {
 
@@ -20,6 +22,11 @@ public class Order {
 
     @ManyToOne
     private Shipment shipment;
+
+    // who placed this order — the row-level ownership check that scopes a
+    // CUSTOMER's view to only their own orders/shipments.
+    @ManyToOne
+    private User customer;
 
     private int quantity;
 
@@ -50,6 +57,14 @@ public class Order {
 
     public void setShipment(Shipment shipment) {
         this.shipment = shipment;
+    }
+
+    public User getCustomer() {
+        return customer;
+    }
+
+    public void setCustomer(User customer) {
+        this.customer = customer;
     }
 
     public int getQuantity() {

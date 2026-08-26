@@ -38,6 +38,14 @@ public class ShipmentServiceBean implements ShipmentService{
     @Override
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public Shipment createShipment(Shipment shipment) {
+        // the incoming shipment.vendor (if any) is a detached JSON-deserialized
+        // stub with only an id set — re-fetch the managed entity rather than
+        // persisting a reference to something not in this persistence context.
+        if (shipment.getVendor() != null && shipment.getVendor().getId() != null) {
+            shipment.setVendor(em.find(lk.global.supplychain.entity.Vendor.class, shipment.getVendor().getId()));
+        } else {
+            shipment.setVendor(null);
+        }
         shipment.setStatus(ShipmentStatus.PENDING);
         em.persist(shipment);
         customsDeadlineTimerBean.scheduleReminder(shipment.getId(), shipment.getCustomsDeadline());

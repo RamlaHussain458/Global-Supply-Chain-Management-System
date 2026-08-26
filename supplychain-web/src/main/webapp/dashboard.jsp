@@ -5,6 +5,7 @@
   Time: 9:21 PM
   To change this template use File | Settings | File Templates.
 --%>
+
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <!DOCTYPE html>
 <html lang="en">
@@ -36,7 +37,7 @@
         <div class="panel">
             <h2>Shipments <button class="btn-ghost" onclick="loadShipments()">Refresh</button></h2>
             <table>
-                <thead><tr><th>ID</th><th>Ref</th><th>Route</th><th>Status</th><th>Action</th></tr></thead>
+                <thead><tr><th>ID</th><th>Ref</th><th>Route</th><th>HS Code</th><th>Declared Value</th><th>Status</th><th>Action</th></tr></thead>
                 <tbody id="shipmentsBody"></tbody>
             </table>
         </div>
@@ -49,6 +50,9 @@
                 <input id="destination" placeholder="Destination">
                 <input id="hsCode" placeholder="HS code (e.g. 8471.30)">
                 <input id="declaredValue" placeholder="Declared value ($)" type="number">
+                <select id="shipmentVendor">
+                    <option value="">No vendor (assign later)</option>
+                </select>
                 <button class="btn-primary" onclick="createShipment()">Create Shipment</button>
             </div>
         </div>
@@ -63,10 +67,11 @@
 
         <div class="panel" data-roles="COORDINATOR,WAREHOUSE_MANAGER,CUSTOMER">
             <h2>Place Order</h2>
-            <p class="hint-line">Pick a product and use the Shipment ID from a PENDING shipment above.</p>
+            <p class="hint-line">Pick an open shipment and a product — the order ref is generated automatically.</p>
             <div class="form-row">
-                <input id="orderRef" placeholder="Order ref (e.g. ORD-1001)">
-                <input id="orderShipmentId" placeholder="Shipment ID" type="number">
+                <select id="orderShipmentId">
+                    <option value="">Select a shipment…</option>
+                </select>
                 <select id="orderSku">
                     <option value="">Select a product…</option>
                 </select>
@@ -114,6 +119,16 @@
         </div>
 
         <div class="panel" data-roles="COORDINATOR">
+            <h2>Timers</h2>
+            <p class="hint-line">Runs the scan/recalc immediately instead of waiting for its real schedule — useful for testing and demos.</p>
+            <div class="form-row">
+                <button class="action-btn" onclick="runTimer('inventory-scan', this)">Run inventory low-stock scan</button>
+                <button class="action-btn" onclick="runTimer('shipment-delay-scan', this)">Run shipment delay scan</button>
+                <button class="action-btn" onclick="runTimer('vendor-performance', this)">Run vendor performance recalc</button>
+            </div>
+        </div>
+
+        <div class="panel" data-roles="COORDINATOR">
             <h2>Audit Log <button class="btn-ghost" onclick="loadAuditLog()">Refresh</button></h2>
             <div id="auditList" class="audit-list"></div>
         </div>
@@ -123,4 +138,4 @@
 <script src="assets/js/validation.js"></script>
 <script src="assets/js/dashboard.js"></script>
 </body>
-</htm
+</html>

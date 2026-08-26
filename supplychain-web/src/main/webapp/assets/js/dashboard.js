@@ -52,16 +52,33 @@ async function loadShipments() {
     const shipments = await res.json();
     body.innerHTML = shipments.length
         ? ''
-        : '<tr><td colspan="5" class="alert-empty">No shipments logged yet</td></tr>';
+        : '<tr><td colspan="7" class="alert-empty">No shipments logged yet</td></tr>';
     shipments.forEach(s => {
+        // was shown regardless of status — clearing an already-cleared or
+        // delivered shipment doesn't mean anything, so only offer the
+        // action while it's still meaningful to take.
+        const clearable = s.status === 'PENDING' || s.status === 'IN_TRANSIT' || s.status === 'DELAYED';
         body.innerHTML += `<tr>
           <td class="ref">${s.id}</td>
           <td class="ref">${s.shipmentRef}</td>
           <td>${s.origin} &rarr; ${s.destination}</td>
+          <td class="ref">${s.hsCode || '—'}</td>
+          <td>${s.declaredValue ? '$' + s.declaredValue.toLocaleString() : '—'}</td>
           <td><span class="badge ${s.status}">${s.status}</span></td>
-          <td>${canClearCustoms ? `<button class="action-btn" onclick="updateStatus(${s.id}, 'CUSTOMS_CLEARED')">Clear customs</button>` : ''}</td>
+          <td>${(canClearCustoms && clearable) ? `<button class="action-btn" onclick="updateStatus(${s.id}, 'CUSTOMS_CLEARED')">Clear customs</button>` : ''}</td>
         </tr>`;
     });
+
+    // feed the Place Order shipment picker — only PENDING shipments are
+    // open to book onto, same rule the backend already enforces.
+    const shipmentSelect = document.getElementById('orderShipmentId');
+    if (shipmentSelect) {
+        const current = shipmentSelect.value;
+        const pending = shipments.filter(s => s.status === 'PENDING');
+        shipmentSelect.innerHTML = '<option value="">Select a shipment…</option>' +
+            pending.map(s => `<option value="${s.id}">${s.shipmentRef || '#' + s.id} — ${s.origin} → ${s.destination}</option>`).join('');
+        if (current) shipmentSelect.value = current;
+    }
 }
 
 async function createShipment() {
@@ -89,11 +106,13 @@ async function createShipment() {
         shipmentRef: ref, origin, destination, hsCode,
         declaredValue: parseFloat(declaredValue) || 0,
         customsDeadline: new Date(Date.now() + 5 * 86400000).toISOString(),
-        status: 'PENDING'
+        status: 'PENDING',
+        vendor: document.getElementById('shipmentVendor').value ? { id: parseInt(document.getElementById('shipmentVendor').value) } : null
     };
     const res = await fetch('api/shipments', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
     if (!res.ok) { alert(await res.text() || 'Could not create shipment'); return; }
     ['ref', 'origin', 'destination', 'hsCode', 'declaredValue'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('shipmentVendor').value = '';
     loadShipments();
 }
 
@@ -122,6 +141,15 @@ async function loadVendors() {
     list.innerHTML = vendors.length
         ? vendors.map(v => `<div class="mini-row"><span class="ref">${v.name}</span><span class="mini-meta">${v.contactEmail || ''} &middot; ${v.performanceRating.toFixed(1)}&#9733;</span></div>`).join('')
         : '<div class="alert-empty">No vendors registered yet</div>';
+
+    // feed the New Shipment vendor picker
+    const vendorSelect = document.getElementById('shipmentVendor');
+    if (vendorSelect) {
+        const current = vendorSelect.value;
+        vendorSelect.innerHTML = '<option value="">No vendor (assign later)</option>' +
+            vendors.map(v => `<option value="${v.id}">${v.name}</option>`).join('');
+        if (current) vendorSelect.value = current;
+    }
 }
 
 async function addVendor() {
@@ -229,30 +257,27 @@ async function loadOrders() {
 }
 
 async function placeOrder() {
-    const orderRef = document.getElementById('orderRef').value;
     const shipmentIdRaw = document.getElementById('orderShipmentId').value;
     const sku = document.getElementById('orderSku').value;
     const qty = document.getElementById('orderQty').value;
 
     const valid = validateForm([
-        { id: 'orderRef', value: orderRef, checks: [V.required('Order ref is required')] },
-        { id: 'orderShipmentId', value: shipmentIdRaw, checks: [V.positiveNumber('Enter a valid Shipment ID')] },
+        { id: 'orderShipmentId', value: shipmentIdRaw, checks: [V.required('Select a shipment')] },
         { id: 'orderSku', value: sku, checks: [V.required('Select a product')] },
         { id: 'orderQty', value: qty, checks: [V.positiveNumber('Quantity must be greater than 0')] }
     ]);
     if (!valid) return;
 
     const body = {
-        order: { orderRef, shipment: { id: parseInt(shipmentIdRaw) } },
+        order: { shipment: { id: parseInt(shipmentIdRaw) } }, // orderRef omitted — server generates one
         sku,
         quantity: parseInt(qty) || 0
     };
     const res = await fetch('api/orders', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
     if (!res.ok) { alert(await res.text() || 'Could not place order'); return; }
-    ['orderRef', 'orderShipmentId', 'orderSku', 'orderQty'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el.tagName === 'SELECT') el.value = ''; else el.value = '';
-    });
+    const placed = await res.json();
+    ['orderShipmentId', 'orderSku', 'orderQty'].forEach(id => document.getElementById(id).value = '');
+    alert('Order placed: ' + placed.orderRef);
     loadOrders();
     if (canSee('COORDINATOR,WAREHOUSE_MANAGER')) loadInventory();
     if (canSee('COORDINATOR,WAREHOUSE_MANAGER,CUSTOMER')) loadProductCatalog();
@@ -316,6 +341,23 @@ async function assignRole(userId) {
     });
     if (!res.ok) { alert(await res.text() || 'Could not update role'); return; }
     loadTeam();
+}
+
+async function runTimer(name, btn) {
+    const original = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Running…';
+    try {
+        const res = await fetch(`api/admin/timers/${name}`, { method: 'POST', headers: authHeaders() });
+        if (!res.ok) { alert(await res.text() || 'Timer run failed'); return; }
+        loadAlerts();
+        loadAuditLog();
+        loadVendors();
+        loadShipments();
+    } finally {
+        btn.disabled = false;
+        btn.textContent = original;
+    }
 }
 
 applyRoleVisibility();

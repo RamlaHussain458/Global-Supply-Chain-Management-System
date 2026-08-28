@@ -1,0 +1,111 @@
+package lk.global.supplychain.interceptor;
+
+import jakarta.interceptor.InvocationContext;
+import jakarta.persistence.EntityManager;
+import lk.global.supplychain.ejb.AuditLogLocal;
+import lk.global.supplychain.entity.Alert;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class InterceptorUnitTest {
+
+    @Nested
+    class PerformanceMonitoring {
+
+        @Mock InvocationContext ctx;
+        @Mock EntityManager em;
+
+        private PerformanceMonitoringInterceptor interceptor() {
+            PerformanceMonitoringInterceptor i = new PerformanceMonitoringInterceptor();
+            setField(i, "em", em);
+            return i;
+        }
+
+        @Test
+        void doesNotRaiseAlertUnderThreshold() throws Exception {
+            when(ctx.proceed()).thenReturn(null);
+            interceptor().monitor(ctx);
+            verify(em, never()).persist(any());
+        }
+
+        @Test
+        void raisesAlertWhenOverThreshold() throws Exception {
+            when(ctx.proceed()).thenAnswer(inv -> { Thread.sleep(520); return null; });
+            when(ctx.getTarget()).thenReturn(new Object());
+            when(ctx.getMethod()).thenReturn(getClass().getMethod("raisesAlertWhenOverThreshold"));
+
+            interceptor().monitor(ctx);
+
+            ArgumentCaptor<Alert> captor = ArgumentCaptor.forClass(Alert.class);
+            verify(em).persist(captor.capture());
+            assertEquals("SLOW_METHOD", captor.getValue().getAlertType());
+        }
+
+        @Test
+        void stillRaisesAlertEvenIfTargetMethodThrows() throws Exception {
+            when(ctx.proceed()).thenAnswer(inv -> { Thread.sleep(520); throw new RuntimeException("boom"); });
+            when(ctx.getTarget()).thenReturn(new Object());
+            when(ctx.getMethod()).thenReturn(getClass().getMethod("stillRaisesAlertEvenIfTargetMethodThrows"));
+
+            assertThrows(RuntimeException.class, () -> interceptor().monitor(ctx));
+            verify(em).persist(any(Alert.class)); // proves the finally-block guarantee
+        }
+    }
+
+    @Nested
+    class AuditLogging {
+
+        @Mock InvocationContext ctx;
+        @Mock AuditLogLocal auditLog;
+
+        private AuditLoggingInterceptor interceptor() {
+            AuditLoggingInterceptor i = new AuditLoggingInterceptor();
+            setField(i, "auditLog", auditLog);
+            return i;
+        }
+
+        @Test
+        void logsSuccessAndReturnsOriginalResult() throws Exception {
+            when(ctx.proceed()).thenReturn("ok");
+            when(ctx.getTarget()).thenReturn(new DummyTarget());
+            when(ctx.getMethod()).thenReturn(DummyTarget.class.getMethod("someMethod"));
+
+            Object result = interceptor().logInvocation(ctx);
+
+            assertEquals("ok", result);
+            verify(auditLog).log(eq("DummyTarget"), isNull(), eq("METHOD_INVOKED"), isNull(), contains("completed successfully"));
+        }
+
+        @Test
+        void logsFailureAndRethrowsOriginalException() throws Exception {
+            RuntimeException boom = new RuntimeException("insufficient stock");
+            when(ctx.proceed()).thenThrow(boom);
+            when(ctx.getTarget()).thenReturn(new DummyTarget());
+            when(ctx.getMethod()).thenReturn(DummyTarget.class.getMethod("someMethod"));
+
+            RuntimeException thrown = assertThrows(RuntimeException.class, () -> interceptor().logInvocation(ctx));
+            assertSame(boom, thrown, "the original exception must propagate unchanged, not be swallowed");
+            verify(auditLog).log(eq("DummyTarget"), isNull(), eq("METHOD_FAILED"), isNull(), contains("insufficient stock"));
+        }
+
+        static class DummyTarget {
+            public void someMethod() {}
+        }
+    }
+
+    private static void setField(Object target, String name, Object value) {
+        try {
+            var f = target.getClass().getDeclaredField(name);
+            f.setAccessible(true);
+            f.set(target, value);
+        } catch (Exception e) { throw new RuntimeException(e); }
+    }
+}

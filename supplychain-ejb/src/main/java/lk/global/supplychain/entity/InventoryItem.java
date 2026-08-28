@@ -22,6 +22,11 @@ public class InventoryItem {
     private int quantityOnHand;
     private int reorderLevel;
 
+    // Unit sell price — customer-facing, distinct from a shipment's
+    // customs declaredValue (which is the whole shipment's assessed value
+    // for duty purposes, not a per-item price).
+    private double unitPrice;
+
     @ManyToOne
     private Vendor vendor;
 
@@ -71,5 +76,13 @@ public class InventoryItem {
 
     public void setVendor(Vendor vendor) {
         this.vendor = vendor;
+    }
+
+    public double getUnitPrice() {
+        return unitPrice;
+    }
+
+    public void setUnitPrice(double unitPrice) {
+        this.unitPrice = unitPrice;
     }
 }

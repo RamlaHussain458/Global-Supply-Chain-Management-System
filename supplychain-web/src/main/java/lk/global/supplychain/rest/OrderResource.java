@@ -47,7 +47,7 @@ public class OrderResource {
     }
 
     @POST
-    @RolesAllowed({"COORDINATOR", "WAREHOUSE_MANAGER", "CUSTOMER"})
+    @RolesAllowed({"COORDINATOR", "CUSTOMER"})
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     public Response placeOrder(PlaceOrderRequest req, @Context SecurityContext securityContext) {

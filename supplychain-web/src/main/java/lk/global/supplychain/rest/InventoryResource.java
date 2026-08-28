@@ -6,7 +6,9 @@ import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lk.global.supplychain.ejb.InventoryService;
+import lk.global.supplychain.ejb.VendorService;
 import lk.global.supplychain.entity.InventoryItem;
+import lk.global.supplychain.entity.Vendor;
 import lk.global.supplychain.exception.InsufficientInventoryException;
 
 import java.util.List;
@@ -16,6 +18,9 @@ public class InventoryResource {
 
     @EJB
     private InventoryService inventoryService;
+
+    @EJB
+    private VendorService vendorService;
 
     // Full operational view — internal roles only (exact stock counts,
     // reorder thresholds, etc. shouldn't be customer-visible).
@@ -30,11 +35,13 @@ public class InventoryResource {
         public String sku;
         public String name;
         public boolean inStock;
+        public double unitPrice; // customer needs this to decide before ordering
 
         public CatalogItem(InventoryItem item) {
             this.sku = item.getSku();
             this.name = item.getName();
             this.inStock = item.getQuantityOnHand() > 0;
+            this.unitPrice = item.getUnitPrice();
         }
     }
 
@@ -67,6 +74,18 @@ public class InventoryResource {
         if (item.getReorderLevel() < 0) {
             return Response.status(Response.Status.BAD_REQUEST).entity("Reorder level cannot be negative").build();
         }
+        if (item.getUnitPrice() < 0) {
+            return Response.status(Response.Status.BAD_REQUEST).entity("Unit price cannot be negative").build();
+        }
+        // incoming item.vendor (if any) is a detached JSON stub with only an
+        // id — re-fetch the managed entity, same reasoning as
+        // ShipmentServiceBean.createShipment for shipment.vendor.
+        if (item.getVendor() != null && item.getVendor().getId() != null) {
+            Vendor vendor = vendorService.getVendor(item.getVendor().getId());
+            item.setVendor(vendor);
+        } else {
+            item.setVendor(null);
+        }
         inventoryService.addItem(item);
         return Response.status(Response.Status.CREATED).build();
     }
@@ -84,5 +103,16 @@ public class InventoryResource {
         } catch (InsufficientInventoryException e) {
             return Response.status(Response.Status.BAD_REQUEST).entity(e.getMessage()).build();
         }
+    }
+
+    @PUT
+    @Path("/{sku}/price")
+    @RolesAllowed({"COORDINATOR", "WAREHOUSE_MANAGER"})
+    public Response updatePrice(@PathParam("sku") String sku, @QueryParam("unitPrice") double unitPrice) {
+        if (unitPrice < 0) {
+            return Response.status(Response.Status.BAD_REQUEST).entity("Unit price cannot be negative").build();
+        }
+        inventoryService.updatePrice(sku, unitPrice);
+        return Response.ok().build();
     }
 }

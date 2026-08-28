@@ -37,7 +37,7 @@
         <div class="panel">
             <h2>Shipments <button class="btn-ghost" onclick="loadShipments()">Refresh</button></h2>
             <table>
-                <thead><tr><th>ID</th><th>Ref</th><th>Route</th><th>HS Code</th><th>Declared Value</th><th>Status</th><th>Action</th></tr></thead>
+                <thead><tr><th>ID</th><th>Ref</th><th>Route</th><th>HS Code</th><th title="Customs valuation of the whole shipment's cargo, for duty assessment — not any one order's price">Customs Value</th><th>Status</th><th>Action</th></tr></thead>
                 <tbody id="shipmentsBody"></tbody>
             </table>
         </div>
@@ -45,11 +45,24 @@
         <div class="panel" data-roles="COORDINATOR">
             <h2>New Shipment</h2>
             <div class="form-row">
-                <input id="ref" placeholder="Shipment ref (e.g. SHIP-1001)">
+                <input id="ref" placeholder="Shipment ref (optional — auto-generated if blank)">
                 <input id="origin" placeholder="Origin">
                 <input id="destination" placeholder="Destination">
-                <input id="hsCode" placeholder="HS code (e.g. 8471.30)">
-                <input id="declaredValue" placeholder="Declared value ($)" type="number">
+                <input id="hsCode" placeholder="HS code (e.g. 8471.30)" list="hsCodeSuggestions">
+                <datalist id="hsCodeSuggestions">
+                    <option value="8471.30">8471.30 — Portable computers</option>
+                    <option value="8517.12">8517.12 — Mobile phones</option>
+                    <option value="8517.62">8517.62 — Networking equipment</option>
+                    <option value="8528.72">8528.72 — Televisions/monitors</option>
+                    <option value="9403.60">9403.60 — Wooden furniture</option>
+                    <option value="6109.10">6109.10 — Cotton garments</option>
+                    <option value="3004.90">3004.90 — Pharmaceuticals</option>
+                    <option value="8471.60">8471.60 — Computer peripherals</option>
+                    <option value="7308.90">7308.90 — Structural metal fittings</option>
+                    <option value="8544.42">8544.42 — Electrical cabling</option>
+                </datalist>
+                <input id="declaredValue" placeholder="Customs declared value for whole shipment ($)" type="number">
+                <input id="customsDeadline" type="datetime-local" title="Customs deadline — defaults to 5 days from now if left blank. Set this in the past to test the delay scan without waiting.">
                 <select id="shipmentVendor">
                     <option value="">No vendor (assign later)</option>
                 </select>
@@ -60,12 +73,12 @@
         <div class="panel" data-roles="COORDINATOR,WAREHOUSE_MANAGER,CUSTOMS_AGENT,CUSTOMER">
             <h2>Orders <button class="btn-ghost" onclick="loadOrders()">Refresh</button></h2>
             <table>
-                <thead><tr><th>Ref</th><th>Shipment</th><th>Qty</th><th>Status</th></tr></thead>
+                <thead><tr><th>Ref</th><th>Shipment</th><th>Qty</th><th>Total</th><th>Status</th></tr></thead>
                 <tbody id="ordersBody"></tbody>
             </table>
         </div>
 
-        <div class="panel" data-roles="COORDINATOR,WAREHOUSE_MANAGER,CUSTOMER">
+        <div class="panel" data-roles="COORDINATOR,CUSTOMER">
             <h2>Place Order</h2>
             <p class="hint-line">Pick an open shipment and a product — the order ref is generated automatically.</p>
             <div class="form-row">
@@ -83,7 +96,7 @@
         <div class="panel" data-roles="COORDINATOR,WAREHOUSE_MANAGER">
             <h2>Inventory <button class="btn-ghost" onclick="loadInventory()">Refresh</button></h2>
             <table>
-                <thead><tr><th>SKU</th><th>Name</th><th>On Hand</th><th>Reorder At</th><th>Adjust</th></tr></thead>
+                <thead><tr><th>SKU</th><th>Name</th><th>On Hand</th><th>Reorder At</th><th>Price</th><th>Vendor</th><th>Adjust</th></tr></thead>
                 <tbody id="inventoryBody"></tbody>
             </table>
             <div class="form-row" style="margin-top:14px">
@@ -91,6 +104,10 @@
                 <input id="invName" placeholder="Item name">
                 <input id="invQty" placeholder="Starting quantity" type="number">
                 <input id="invReorder" placeholder="Reorder level" type="number">
+                <input id="invPrice" placeholder="Unit price ($)" type="number">
+                <select id="invVendor">
+                    <option value="">No vendor</option>
+                </select>
                 <button class="btn-primary" onclick="addInventoryItem()">Add Item</button>
             </div>
         </div>
@@ -104,7 +121,7 @@
 
         <div class="panel" data-roles="COORDINATOR">
             <h2>Team <button class="btn-ghost" onclick="loadTeam()">Refresh</button></h2>
-            <p class="hint-line">Grants a person's role in the system.</p>
+            <p class="hint-line">Grants a person's role in the system. Pick a vendor company too when granting Vendor Rep.</p>
             <div id="teamList"></div>
         </div>
 

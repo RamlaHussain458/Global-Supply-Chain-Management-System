@@ -7,6 +7,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.PersistenceContext;
 import lk.global.supplychain.entity.User;
+import lk.global.supplychain.entity.Vendor;
 import lk.global.supplychain.exception.DuplicateVendorException;
 
 import java.util.HashSet;
@@ -58,7 +59,7 @@ public class UserServiceBean implements UserService {
 
     @Override
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
-    public User assignRoles(Long userId, Set<String> roles) {
+    public User assignRoles(Long userId, Set<String> roles, Long vendorId) {
         User user = em.find(User.class, userId);
         if (user == null) {
             return null;
@@ -73,6 +74,15 @@ public class UserServiceBean implements UserService {
             filtered.add("CUSTOMER");
         }
         user.setRoles(filtered);
+
+        // VENDOR_REP is the only role tied to a specific company — without
+        // this, a vendor rep account had no way to be scoped to their own
+        // employer's shipments at all.
+        if (filtered.contains("VENDOR_REP") && vendorId != null) {
+            user.setVendor(em.find(Vendor.class, vendorId));
+        } else if (!filtered.contains("VENDOR_REP")) {
+            user.setVendor(null);
+        }
         return user;
     }
 }

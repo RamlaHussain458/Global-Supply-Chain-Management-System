@@ -14,6 +14,7 @@ public interface ShipmentService {
     Shipment createShipment(Shipment shipment);
     Shipment getShipment(long id) throws ShipmentNotFoundException;
     void updateStatus(Long shipmentId, ShipmentStatus newStatus, User actor) throws ShipmentNotFoundException, CustomsComplianceException;
+    void updateStatus(Long shipmentId, ShipmentStatus newStatus, User actor, String reason) throws ShipmentNotFoundException, CustomsComplianceException;
     List<Shipment> findDelayedShipments();
     boolean canModify(Shipment shipment, User user);
     List<Shipment> listAll();
@@ -24,4 +25,10 @@ public interface ShipmentService {
      * placed, regardless of its current status).
      */
     List<Shipment> listVisibleToCustomer(Long customerId);
+
+    /**
+     * Shipments assigned to a given vendor — what that vendor's
+     * representative(s) should see, and nothing else.
+     */
+    List<Shipment> listVisibleToVendor(Long vendorId);
 }

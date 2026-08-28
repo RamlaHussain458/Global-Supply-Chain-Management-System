@@ -35,6 +35,12 @@ public class User {
     private Set<String> roles = new HashSet<>();
     // COORDINATOR, CUSTOMS_AGENT, WAREHOUSE_MANAGER, VENDOR_REP, CUSTOMER
 
+    // Which vendor company this account represents — only meaningful when
+    // the user has the VENDOR_REP role. Without this, a VENDOR_REP user had
+    // no way to be scoped to "their" shipments at all: the Vendor table and
+    // the login/role system were two disconnected models.
+    @ManyToOne
+    private Vendor vendor;
 
     public Long getId() {
         return id;
@@ -74,5 +80,13 @@ public class User {
 
     public void setRoles(Set<String> roles) {
         this.roles = roles;
+    }
+
+    public Vendor getVendor() {
+        return vendor;
+    }
+
+    public void setVendor(Vendor vendor) {
+        this.vendor = vendor;
     }
 }

@@ -20,4 +20,19 @@ public class AlertServiceBean implements AlertService {
     public List<Alert> findAllUnresolved() {
         return em.createNamedQuery("Alert.findAllUnresolved", Alert.class).getResultList();
     }
+
+    // The delay/vendor-performance/customs-deadline alerts have no clean
+    // automatic "condition fixed" signal the way low-stock does on restock
+    // (see InventoryServiceBean), so a manual acknowledge/dismiss is the
+    // only way those ones were ever going to stop piling up forever.
+    @Override
+    @TransactionAttribute(TransactionAttributeType.REQUIRED)
+    public boolean resolve(Long alertId) {
+        Alert alert = em.find(Alert.class, alertId);
+        if (alert == null) {
+            return false;
+        }
+        alert.setResolved(true);
+        return true;
+    }
 }

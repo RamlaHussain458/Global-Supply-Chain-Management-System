@@ -11,6 +11,8 @@ import java.time.Instant;
         @NamedQuery(name = "Shipment.findDelayed",
                 query = "SELECT s FROM Shipment s WHERE s.status = 'IN_TRANSIT' AND s.customsDeadline < :now"),
         @NamedQuery(name = "Shipment.findByVendor", query = "SELECT s FROM Shipment s WHERE s.vendor = :vendor"),
+        @NamedQuery(name = "Shipment.findByVendorId",
+                query = "SELECT s FROM Shipment s WHERE s.vendor.id = :vendorId ORDER BY s.createdAt DESC"),
         @NamedQuery(name = "Shipment.findAll", query = "SELECT s FROM Shipment s ORDER BY s.createdAt DESC")
 })
 public class Shipment {
@@ -126,5 +128,25 @@ public class Shipment {
 
     public void setDeclaredValue(double declaredValue) {
         this.declaredValue = declaredValue;
+    }
+
+    // JPA entities should never rely on default (reference) equality once
+    // they cross persistence-context boundaries — two queries run outside a
+    // shared transaction can each hand back a *different* Java object for
+    // the same database row, and identity-based Set/List dedup then quietly
+    // fails (this was the cause of shipments appearing twice in the
+    // customer/vendor-rep view). Comparing by primary key fixes that
+    // regardless of which persistence context loaded each instance.
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Shipment)) return false;
+        Shipment other = (Shipment) o;
+        return id != null && id.equals(other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
     }
 }

@@ -13,5 +13,5 @@ public interface UserService {
     User register(User user) throws DuplicateVendorException;
     User findByEmail(String email);
     List<User> listAll();
-    User assignRoles(Long userId, Set<String> roles);
+    User assignRoles(Long userId, Set<String> roles, Long vendorId);
 }

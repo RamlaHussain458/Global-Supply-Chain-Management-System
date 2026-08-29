@@ -11,9 +11,9 @@ import lk.global.supplychain.entity.Shipment;
 import lk.global.supplychain.entity.User;
 import org.jboss.arquillian.container.test.api.Deployment;
 import org.jboss.arquillian.junit5.ArquillianExtension;
-import org.jboss.shrinkwrap.api.ShrinkWrap;
 import org.jboss.shrinkwrap.api.spec.JavaArchive;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -27,17 +27,17 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * container-managed transaction when they fire mid-flow — not just that
  * the exception type is thrown, but that no partial write survives it.
  *
- * Requires a running Payara/GlassFish server matching src/test/resources/arquillian.xml.
+ * Requires a running Payara/GlassFish server matching
+ * src/test/resources/arquillian.xml. Run via Maven, not an IDE
+ * single-test button: mvn verify -Parquillian-remote
  */
+@Tag("integration")
 @ExtendWith(ArquillianExtension.class)
 class OrderTransactionIT {
 
     @Deployment
     public static JavaArchive createDeployment() {
-        return ShrinkWrap.create(JavaArchive.class)
-                .addPackages(true, "lk.global.supplychain")
-                .addAsManifestResource("META-INF/persistence.xml")
-                .addAsManifestResource("beans.xml");
+        return TestDeployments.supplyChainEjbArchive();
     }
 
     @EJB private OrderService orderService;

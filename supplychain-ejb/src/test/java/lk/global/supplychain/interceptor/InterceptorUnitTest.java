@@ -39,8 +39,8 @@ class InterceptorUnitTest {
         @Test
         void raisesAlertWhenOverThreshold() throws Exception {
             when(ctx.proceed()).thenAnswer(inv -> { Thread.sleep(520); return null; });
-            when(ctx.getTarget()).thenReturn(new Object());
-            when(ctx.getMethod()).thenReturn(getClass().getMethod("raisesAlertWhenOverThreshold"));
+            when(ctx.getTarget()).thenReturn(new SlowDummyTarget());
+            when(ctx.getMethod()).thenReturn(SlowDummyTarget.class.getMethod("doWork"));
 
             interceptor().monitor(ctx);
 
@@ -52,11 +52,30 @@ class InterceptorUnitTest {
         @Test
         void stillRaisesAlertEvenIfTargetMethodThrows() throws Exception {
             when(ctx.proceed()).thenAnswer(inv -> { Thread.sleep(520); throw new RuntimeException("boom"); });
-            when(ctx.getTarget()).thenReturn(new Object());
-            when(ctx.getMethod()).thenReturn(getClass().getMethod("stillRaisesAlertEvenIfTargetMethodThrows"));
+            when(ctx.getTarget()).thenReturn(new SlowDummyTarget());
+            when(ctx.getMethod()).thenReturn(SlowDummyTarget.class.getMethod("doWork"));
 
             assertThrows(RuntimeException.class, () -> interceptor().monitor(ctx));
             verify(em).persist(any(Alert.class)); // proves the finally-block guarantee
+        }
+
+        /**
+         * A real, public target class with a real, public method to hand
+         * back from the mocked InvocationContext. The bug this replaces —
+         * {@code getClass().getMethod("raisesAlertWhenOverThreshold")} —
+         * looked up a method on THIS test class, but JUnit 5 test methods
+         * are package-private by convention, and {@link Class#getMethod}
+         * only ever finds {@code public} methods. That threw
+         * NoSuchMethodException while still inside the
+         * {@code when(...).thenReturn(...)} chain, which is also exactly
+         * why the very next test failed with a totally different-looking
+         * error (UnfinishedStubbingException): the first test's stubbing
+         * call never completed, so Mockito's strict-stubs state carried
+         * that "unfinished" stub into the next mock interaction. One root
+         * cause, two confusing symptoms.
+         */
+        static class SlowDummyTarget {
+            public void doWork() {}
         }
     }
 

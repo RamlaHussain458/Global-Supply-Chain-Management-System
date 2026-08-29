@@ -4,8 +4,8 @@ import jakarta.ejb.EJB;
 import lk.global.supplychain.ejb.VendorService;
 import org.jboss.arquillian.container.test.api.Deployment;
 import org.jboss.arquillian.junit5.ArquillianExtension;
-import org.jboss.shrinkwrap.api.ShrinkWrap;
 import org.jboss.shrinkwrap.api.spec.JavaArchive;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -19,18 +19,18 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * anything else in this package.
  *
  * Requires a running Payara/GlassFish instance reachable per your
- * src/test/resources/arquillian.xml. Start the server first:
- *   mvn test -Dtest=SmokeTestIT
+ * src/test/resources/arquillian.xml. Start the server first, then run
+ * via Maven (NOT the IDE's individual-test run button — see the module's
+ * testing notes for why that matters):
+ *   mvn verify -Parquillian-remote -Dit.test=SmokeTestIT
  */
+@Tag("integration")
 @ExtendWith(ArquillianExtension.class)
 class SmokeTestIT {
 
     @Deployment
     public static JavaArchive createDeployment() {
-        return ShrinkWrap.create(JavaArchive.class)
-                .addPackages(true, "lk.global.supplychain")
-                .addAsManifestResource("META-INF/persistence.xml")
-                .addAsManifestResource("beans.xml");
+        return TestDeployments.supplyChainEjbArchive();
     }
 
     @EJB

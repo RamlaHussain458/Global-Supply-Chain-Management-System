@@ -105,10 +105,18 @@ class InventoryServiceBeanTest {
     void adjustStock_boundaryAtExactlyZero_isAllowed() throws Exception {
         InventoryItem stock = item(5, 10);
         stubFindBySku(stock);
-        stubUnresolvedAlerts(List.of());
+        // NOTE: no stubUnresolvedAlerts() here on purpose. Landing on
+        // exactly 0 with a reorderLevel of 10 means newQty(0) >=
+        // reorderLevel(10) is false, so adjustStock() never even queries
+        // Alert.findUnresolvedFor for this case — stubbing it anyway was
+        // an UnnecessaryStubbingException under Mockito's strict stubs
+        // (the default with MockitoExtension), since the mocked query
+        // would never be called. Verify that directly below instead of
+        // just not-caring.
 
         assertDoesNotThrow(() -> newService().adjustStock("SKU-1", -5));
         assertEquals(0, stock.getQuantityOnHand());
+        verify(em, never()).createNamedQuery("Alert.findUnresolvedFor", Alert.class);
     }
 
     @Test

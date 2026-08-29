@@ -8,8 +8,8 @@ import lk.global.supplychain.entity.AuditLog;
 import lk.global.supplychain.entity.Vendor;
 import org.jboss.arquillian.container.test.api.Deployment;
 import org.jboss.arquillian.junit5.ArquillianExtension;
-import org.jboss.shrinkwrap.api.ShrinkWrap;
 import org.jboss.shrinkwrap.api.spec.JavaArchive;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -24,16 +24,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * wired correctly in a real deployment. A typo in the binding annotation,
  * or a missing beans.xml entry, would still pass every unit test in
  * InterceptorUnitTest and silently do nothing here.
+ *
+ * Requires a running Payara/GlassFish server matching
+ * src/test/resources/arquillian.xml. Run via Maven, not an IDE
+ * single-test button: mvn verify -Parquillian-remote
  */
+@Tag("integration")
 @ExtendWith(ArquillianExtension.class)
 class InterceptorChainIT {
 
     @Deployment
     public static JavaArchive createDeployment() {
-        return ShrinkWrap.create(JavaArchive.class)
-                .addPackages(true, "lk.global.supplychain")
-                .addAsManifestResource("META-INF/persistence.xml")
-                .addAsManifestResource("beans.xml");
+        return TestDeployments.supplyChainEjbArchive();
     }
 
     @EJB private VendorService vendorService;

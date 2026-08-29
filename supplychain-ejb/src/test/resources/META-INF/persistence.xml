@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    TEST-ONLY OVERRIDE of supplychain-ejb/src/main/resources/META-INF/persistence.xml.
+
+    Maven puts target/test-classes ahead of target/classes on the test
+    classpath, so this file (once compiled into target/test-classes)
+    shadows the real one for every *Test and *IT class in this module;
+    the actual production persistence.xml under src/main/resources is
+    completely untouched. This is what keeps Arquillian IT runs
+    (SmokeTestIT, InterceptorChainIT, OrderTransactionIT, which really
+    do create/modify rows) off your real application database.
+
+    Only difference from the real file: <jta-data-source> points at
+    jdbc/SupplyChainTestDS instead of jdbc/SupplyChainDS. Create that
+    resource in Payara first (Admin Console, Resources, JDBC),
+    pointing at a disposable schema, e.g. supplychain_test; see
+    docs/testing.md for the exact steps.
+-->
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence" version="3.0">
+    <persistence-unit name="SupplyChainPU" transaction-type="JTA">
+        <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
+        <jta-data-source>jdbc/SupplyChainTestDS</jta-data-source>
+        <properties>
+            <property name="hibernate.hbm2ddl.auto" value="update"/>
+            <property name="hibernate.show_sql" value="true"/>
+            <property name="hibernate.transaction.jta.platform"
+                      value="org.hibernate.engine.transaction.jta.platform.internal.SunOneJtaPlatform"/>
+        </properties>
+    </persistence-unit>
+</persistence>

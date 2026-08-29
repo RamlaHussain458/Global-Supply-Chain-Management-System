@@ -6,6 +6,7 @@ import jakarta.ejb.TransactionAttribute;
 import jakarta.ejb.TransactionAttributeType;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import lk.global.supplychain.entity.InventoryItem;
 import lk.global.supplychain.entity.Order;
 import lk.global.supplychain.entity.OrderStatus;
 import lk.global.supplychain.entity.Shipment;
@@ -39,9 +40,17 @@ public class OrderServiceBean implements OrderService {
         }
 
         inventoryService.adjustStock(sku, -quantity);
+
+        InventoryItem item = em.createNamedQuery("InventoryItem.findBySku", InventoryItem.class)
+                .setParameter("sku", sku)
+                .getSingleResult();
+
         order.setShipment(shipment);
         order.setCustomer(customer);
         order.setQuantity(quantity);
+        // snapshot the price now, at order time — see field comment on Order
+        order.setUnitPrice(item.getUnitPrice());
+        order.setTotalPrice(item.getUnitPrice() * quantity);
         order.setStatus(OrderStatus.PLACED);
         em.persist(order);
 

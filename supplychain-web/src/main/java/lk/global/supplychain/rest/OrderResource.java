@@ -47,7 +47,7 @@ public class OrderResource {
     }
 
     @POST
-    @RolesAllowed({"COORDINATOR", "WAREHOUSE_MANAGER", "CUSTOMER"})
+    @RolesAllowed({"COORDINATOR", "CUSTOMER"})
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     public Response placeOrder(PlaceOrderRequest req, @Context SecurityContext securityContext) {
@@ -58,6 +58,14 @@ public class OrderResource {
         User actor = userService.findByEmail(securityContext.getUserPrincipal().getName());
         if (actor == null) {
             return Response.status(Response.Status.UNAUTHORIZED).build();
+        }
+        // was required as free text from the client — asking a customer to
+        // invent a globally-unique order ref (orderRef has a unique
+        // constraint) is bad UX and a collision waiting to happen. Generate
+        // one server-side unless the caller explicitly supplied their own
+        // (e.g. a coordinator matching an external PO number).
+        if (req.order.getOrderRef() == null || req.order.getOrderRef().isBlank()) {
+            req.order.setOrderRef("ORD-" + System.currentTimeMillis());
         }
         try {
             Order placed = orderService.placeOrder(req.order, req.sku, req.quantity, actor);
@@ -71,7 +79,6 @@ public class OrderResource {
 
     private String validate(PlaceOrderRequest req) {
         if (req == null || req.order == null) return "Order details are required";
-        if (req.order.getOrderRef() == null || req.order.getOrderRef().isBlank()) return "Order ref is required";
         if (req.order.getShipment() == null || req.order.getShipment().getId() == null) return "A valid Shipment ID is required";
         if (req.sku == null || req.sku.isBlank()) return "SKU is required";
         if (req.quantity <= 0) return "Quantity must be greater than zero";

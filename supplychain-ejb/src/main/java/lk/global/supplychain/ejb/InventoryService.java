@@ -12,4 +12,5 @@ public interface InventoryService {
     void adjustStock(String sku, int delta) throws InsufficientInventoryException;
     List<InventoryItem> findLowStock();
     List<InventoryItem> listAll();
+    void updatePrice(String sku, double newUnitPrice);
 }

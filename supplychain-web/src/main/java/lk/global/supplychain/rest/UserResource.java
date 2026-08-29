@@ -17,6 +17,9 @@ public class UserResource {
 
     public static class AssignRolesRequest {
         public Set<String> roles;
+        // Only meaningful when roles includes VENDOR_REP — which vendor
+        // company this account represents.
+        public Long vendorId;
     }
 
     @GET
@@ -32,7 +35,7 @@ public class UserResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     public Response assignRoles(@PathParam("id") Long id, AssignRolesRequest req) {
-        var updated = userService.assignRoles(id, req.roles);
+        var updated = userService.assignRoles(id, req.roles, req.vendorId);
         if (updated == null) {
             return Response.status(Response.Status.NOT_FOUND).build();
         }

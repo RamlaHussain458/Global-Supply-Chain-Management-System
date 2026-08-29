@@ -43,6 +43,14 @@ public class ShipmentResource {
         if (error != null) {
             return Response.status(Response.Status.BAD_REQUEST).entity(error).build();
         }
+        // ref is optional from the client now — same reasoning as
+        // OrderResource's orderRef: asking a coordinator to invent a
+        // globally-unique ref by hand (shipmentRef has a unique constraint)
+        // is unnecessary friction; generate one unless they supplied their
+        // own (e.g. to match an external carrier booking reference).
+        if (isBlank(shipment.getShipmentRef())) {
+            shipment.setShipmentRef("SHIP-" + System.currentTimeMillis());
+        }
         // was never set — every shipment's coordinator was silently null,
         // which meant the "assigned coordinator" half of canModify() could
         // never actually match anything.
@@ -54,7 +62,6 @@ public class ShipmentResource {
 
     private String validate(Shipment s) {
         if (s == null) return "Shipment body is required";
-        if (isBlank(s.getShipmentRef())) return "Shipment ref is required";
         if (isBlank(s.getOrigin())) return "Origin is required";
         if (isBlank(s.getDestination())) return "Destination is required";
         if (s.getOrigin() != null && s.getOrigin().equalsIgnoreCase(s.getDestination())) {
@@ -90,6 +97,9 @@ public class ShipmentResource {
         User actor = userService.findByEmail(securityContext.getUserPrincipal().getName());
         if (actor == null) return false;
         if (shipment.getStatus() == ShipmentStatus.PENDING) return true; // open to book onto
+        if (securityContext.isUserInRole("VENDOR_REP")) {
+            return actor.getVendor() != null && actor.getVendor().getId().equals(shipment.getVendor() == null ? null : shipment.getVendor().getId());
+        }
         return shipmentService.listVisibleToCustomer(actor.getId()).stream()
                 .anyMatch(s -> s.getId().equals(shipment.getId()));
     }
@@ -102,7 +112,21 @@ public class ShipmentResource {
             return Response.ok(shipmentService.listAll()).build();
         }
         User actor = userService.findByEmail(securityContext.getUserPrincipal().getName());
-        List<Shipment> visible = actor == null ? List.of() : shipmentService.listVisibleToCustomer(actor.getId());
+        if (actor == null) {
+            return Response.ok(List.of()).build();
+        }
+        // VENDOR_REP is not a customer relationship — was previously routed
+        // through listVisibleToCustomer(), which shows PENDING shipments
+        // company-wide plus "own" orders (a vendor rep has none), so a rep
+        // ended up seeing every other customer's open pending shipments
+        // instead of the ones their own company is actually carrying.
+        if (securityContext.isUserInRole("VENDOR_REP")) {
+            if (actor.getVendor() == null) {
+                return Response.ok(List.of()).build();
+            }
+            return Response.ok(shipmentService.listVisibleToVendor(actor.getVendor().getId())).build();
+        }
+        List<Shipment> visible = shipmentService.listVisibleToCustomer(actor.getId());
         return Response.ok(visible).build();
     }
 
@@ -110,6 +134,7 @@ public class ShipmentResource {
     @Path("/{id}/status")
     @RolesAllowed({"COORDINATOR", "CUSTOMS_AGENT"})
     public Response updateStatus(@PathParam("id") Long id, @QueryParam("status") ShipmentStatus status,
+                                 @QueryParam("reason") String reason,
                                  @Context SecurityContext securityContext) {
         if (status == null) {
             return Response.status(Response.Status.BAD_REQUEST).entity("status query param is required").build();
@@ -122,10 +147,10 @@ public class ShipmentResource {
             // programmatic authorization — the check @RolesAllowed alone can't express
             if (!shipmentService.canModify(shipment, actor)) {
                 return Response.status(Response.Status.FORBIDDEN)
-                        .entity("Only the assigned coordinator or an admin may modify this shipment").build();
+                        .entity("Only the assigned coordinator, a customs agent, or an admin may modify this shipment").build();
             }
 
-            shipmentService.updateStatus(id, status, actor);
+            shipmentService.updateStatus(id, status, actor, reason);
             return Response.ok().build();
         } catch (ShipmentNotFoundException e) {
             return Response.status(Response.Status.NOT_FOUND).entity(e.getMessage()).build();

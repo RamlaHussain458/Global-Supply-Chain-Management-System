@@ -34,6 +34,120 @@
             <artifactId>mysql-connector-j</artifactId>
             <version>9.3.0</version>
         </dependency>
+
+        <!-- ===== Unit test dependencies ===== -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.10.2</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <version>5.11.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-junit-jupiter</artifactId>
+            <version>5.11.0</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- ===== Arquillian integration test dependencies ===== -->
+        <dependency>
+            <groupId>org.jboss.arquillian.junit5</groupId>
+            <artifactId>arquillian-junit5-container</artifactId>
+            <version>1.7.2.Final</version>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.jboss.shrinkwrap</groupId>
+            <artifactId>shrinkwrap-api</artifactId>
+            <version>1.2.6</version>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-lang3</artifactId>
+            <version>3.14.0</version>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.jboss.shrinkwrap.resolver</groupId>
+            <artifactId>shrinkwrap-resolver-depchain</artifactId>
+            <version>3.1.4</version>
+            <type>pom</type>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>fish.payara.arquillian</groupId>
+            <artifactId>arquillian-payara-server-remote</artifactId>
+            <version>3.1</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
+
+    <build>
+        <plugins>
+            <!-- `mvn test` (and therefore `mvn package`/`mvn install` too):
+                 unit tests only. Surefire's own DEFAULT include pattern
+                 (**/*Test.java, **/Test*.java, **/*Tests.java,
+                 **/*TestCase.java) already does not match *IT.java files,
+                 so this exclude is technically redundant today — it's kept
+                 explicit so that stays true even if a future test class
+                 doesn't perfectly follow the *Test.java / *IT.java naming
+                 split. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
+                <configuration>
+                    <excludes>
+                        <exclude>**/*IT.java</exclude>
+                    </excludes>
+                    <!-- Mockito's inline mock maker (Byte Buddy) refuses to
+                         instrument classes when running on a JVM newer than
+                         it officially certifies for — this flag tells it to
+                         proceed anyway. Needed because this module targets
+                         Java 17 but is commonly run under a Java 21 JDK. -->
+                    <argLine>-Dnet.bytebuddy.experimental=true</argLine>
+                </configuration>
+            </plugin>
+            <!-- *IT.java (Arquillian, needs a running Payara reachable per
+                 src/test/resources/arquillian.xml) — only runs during
+                 `mvn verify -Parquillian-remote`, never on a plain
+                 `mvn test`/`mvn package`. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.2.5</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <!-- Activate with: mvn verify -Parquillian-remote
+             Requires a Payara instance already running locally, reachable
+             per src/test/resources/arquillian.xml, with the app's JDBC
+             pool configured. See SmokeTestIT's javadoc for the
+             recommended run order (SmokeTestIT first). -->
+        <profile>
+            <id>arquillian-remote</id>
+        </profile>
+    </profiles>
 
 </project>

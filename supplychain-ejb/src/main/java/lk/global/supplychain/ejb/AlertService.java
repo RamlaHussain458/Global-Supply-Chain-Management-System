@@ -7,4 +7,5 @@ import java.util.List;
 @Local
 public interface AlertService {
     List<Alert> findAllUnresolved();
+    boolean resolve(Long alertId);
 }

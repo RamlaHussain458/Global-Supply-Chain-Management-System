@@ -30,6 +30,14 @@ public class Order {
 
     private int quantity;
 
+    // Snapshot of the product's unit price at the moment of ordering, so a
+    // later price change on the catalog item doesn't rewrite history for
+    // orders already placed. This is the customer's own order price — not
+    // to be confused with Shipment.declaredValue, which is the customs
+    // valuation of an entire shipment's contents, not any one order.
+    private double unitPrice;
+    private double totalPrice;
+
     @Enumerated(EnumType.STRING)
     private OrderStatus status;
 
@@ -73,6 +81,22 @@ public class Order {
 
     public void setQuantity(int quantity) {
         this.quantity = quantity;
+    }
+
+    public double getUnitPrice() {
+        return unitPrice;
+    }
+
+    public void setUnitPrice(double unitPrice) {
+        this.unitPrice = unitPrice;
+    }
+
+    public double getTotalPrice() {
+        return totalPrice;
+    }
+
+    public void setTotalPrice(double totalPrice) {
+        this.totalPrice = totalPrice;
     }
 
     public OrderStatus getStatus() {

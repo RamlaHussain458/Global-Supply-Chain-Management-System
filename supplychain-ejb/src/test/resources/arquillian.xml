@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<arquillian xmlns="http://jboss.org/schema/arquillian">
+    <!--
+        Points at your LOCAL Payara admin console. Update host/port/user/password
+        to match how you already log into http://localhost:4848 to administer
+        Payara. This adapter connects to an ALREADY RUNNING server. it does not
+        start Payara for you, so start it first (asadmin start-domain, or however
+        you normally do).
+
+        Requires this Maven dependency in supplychain-ejb/pom.xml:
+            fish.payara.arquillian:arquillian-payara-server-remote (test scope)
+        Pick the version matching your Payara release; check Maven Central for
+        the current compatible version if the one used during setup fails to
+        connect.
+    -->
+    <container qualifier="payara" default="true">
+        <configuration>
+            <property name="adminHost">localhost</property>
+            <property name="adminPort">4848</property>
+            <property name="adminUser">admin</property>
+            <property name="adminPassword"></property>
+        </configuration>
+    </container>
+</arquillian>

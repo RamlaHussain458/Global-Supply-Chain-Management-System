@@ -5,15 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * These four exceptions differ in whether they force a container-managed
- * transaction rollback. That distinction can't be proven by a plain unit
- * test (rollback is enforced by the EJB container, not the exception
- * class) — see OrderTransactionIT for the real proof — but this guards
- * against someone accidentally flipping the annotation's rollback flag,
- * which would silently change transactional behaviour with no compiler
- * warning.
- */
+
 class ApplicationExceptionSemanticsTest {
 
     @Test
@@ -41,10 +33,7 @@ class ApplicationExceptionSemanticsTest {
 
     @Test
     void allCustomExceptionsAreDeclaredApplicationExceptions() {
-        // guards against a new exception type being added without the
-        // annotation, which would make it a system exception instead —
-        // triggering an EJBException wrapper and full transaction
-        // rollback regardless of intent.
+
         for (Class<?> exceptionClass : new Class<?>[]{
                 InsufficientInventoryException.class,
                 ShipmentNotFoundException.class,

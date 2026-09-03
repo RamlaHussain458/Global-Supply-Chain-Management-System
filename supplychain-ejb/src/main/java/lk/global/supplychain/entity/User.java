@@ -23,9 +23,6 @@ public class User {
 
     private String name;
 
-    // NEVER let this reach a JSON response — any entity that references a
-    // User (AuditLog.performedBy, Shipment.coordinator) would otherwise leak
-    // the PBKDF2 hash through JSON-B's default field serialization.
     @JsonbTransient
     private String password;
 
@@ -33,12 +30,7 @@ public class User {
     @CollectionTable(name = "user_role", joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "role")
     private Set<String> roles = new HashSet<>();
-    // COORDINATOR, CUSTOMS_AGENT, WAREHOUSE_MANAGER, VENDOR_REP, CUSTOMER
 
-    // Which vendor company this account represents — only meaningful when
-    // the user has the VENDOR_REP role. Without this, a VENDOR_REP user had
-    // no way to be scoped to "their" shipments at all: the Vendor table and
-    // the login/role system were two disconnected models.
     @ManyToOne
     private Vendor vendor;
 

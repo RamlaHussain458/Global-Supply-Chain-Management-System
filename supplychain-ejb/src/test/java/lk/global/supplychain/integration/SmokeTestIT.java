@@ -11,19 +11,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-/**
- * Run this FIRST, before the fuller integration tests below. If this
- * fails to deploy or the @EJB injection comes back null, the problem is
- * in your Arquillian/container wiring (arquillian.xml, adapter version,
- * persistence.xml on the test classpath) — fix that before debugging
- * anything else in this package.
- *
- * Requires a running Payara/GlassFish instance reachable per your
- * src/test/resources/arquillian.xml. Start the server first, then run
- * via Maven (NOT the IDE's individual-test run button — see the module's
- * testing notes for why that matters):
- *   mvn verify -Parquillian-remote -Dit.test=SmokeTestIT
- */
+
 @Tag("integration")
 @ExtendWith(ArquillianExtension.class)
 class SmokeTestIT {

@@ -1,8 +1,3 @@
-// Shared client-side validation helpers. Client-side checks are for instant
-// feedback only — every one of these rules is re-checked server-side too
-// (a browser's `required` attribute is trivial to bypass with a raw HTTP
-// call), so this file is purely about UX, not security.
-
 function showFieldError(inputId, message) {
     clearFieldError(inputId);
     const input = document.getElementById(inputId);
@@ -30,11 +25,6 @@ function isValidEmail(v) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((v || '').trim());
 }
 
-/**
- * rules: array of { id, value, checks: [{ test: fn(value) => bool, message }] }
- * Runs every check for every field (so the person sees all problems at
- * once, not one at a time), returns true if every field passed.
- */
 function validateForm(rules) {
     let allValid = true;
     rules.forEach(rule => {

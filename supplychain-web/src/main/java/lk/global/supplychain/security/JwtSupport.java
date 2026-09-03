@@ -25,10 +25,6 @@ public final class JwtSupport {
                 .sign(ALGO);
     }
 
-//    /**
-//     * @throws com.auth0.jwt.exceptions.JWTVerificationException if the token
-//     *         is missing, expired, or has an invalid signature.
-//     */
     public static DecodedJWT verify(String token) {
         return JWT.require(ALGO).build().verify(token);
     }

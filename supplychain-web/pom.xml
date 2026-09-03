@@ -42,7 +42,6 @@
             <scope>provided</scope>
         </dependency>
 
-        <!-- ===== Unit test dependencies ===== -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -62,8 +61,6 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- REST-assured, for hitting deployed endpoints directly in tests
-             (see the security/REST test guidance in the accompanying notes) -->
         <dependency>
             <groupId>io.rest-assured</groupId>
             <artifactId>rest-assured</artifactId>

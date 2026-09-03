@@ -54,17 +54,11 @@ async function loadShipments() {
         ? ''
         : '<tr><td colspan="7" class="alert-empty">No shipments logged yet</td></tr>';
     shipments.forEach(s => {
-        // was shown regardless of status — clearing an already-cleared or
-        // delivered shipment doesn't mean anything, so only offer the
-        // action while it's still meaningful to take.
+
         const clearable = s.status === 'PENDING' || s.status === 'IN_TRANSIT' || s.status === 'DELAYED' || s.status === 'CUSTOMS_HOLD';
         const holdable = s.status === 'PENDING' || s.status === 'IN_TRANSIT' || s.status === 'DELAYED';
         const onHold = s.status === 'CUSTOMS_HOLD';
-        // was missing entirely — nothing anywhere moved a shipment along
-        // its actual logistics lifecycle (PENDING -> IN_TRANSIT -> DELIVERED).
-        // Customs actions (clear/hold) are a separate concern from "is it
-        // physically moving/arrived", so this is coordinator-only, same as
-        // creating a shipment in the first place.
+
         const canProgress = hasAnyRole('COORDINATOR');
         const canDepart = s.status === 'PENDING' || s.status === 'DELAYED';
         const canDeliver = s.status === 'IN_TRANSIT' || s.status === 'CUSTOMS_CLEARED';
@@ -89,8 +83,7 @@ async function loadShipments() {
         </tr>`;
     });
 
-    // feed the Place Order shipment picker — only PENDING shipments are
-    // open to book onto, same rule the backend already enforces.
+
     const shipmentSelect = document.getElementById('orderShipmentId');
     if (shipmentSelect) {
         const current = shipmentSelect.value;
@@ -137,11 +130,6 @@ async function createShipment() {
     const body = {
         shipmentRef: ref, origin, destination, hsCode,
         declaredValue: parseFloat(declaredValue) || 0,
-        // was hardcoded to "always 5 days from now" with no way to
-        // override it — meaning there was no way to create a shipment
-        // whose deadline had already passed, which is a precondition the
-        // delay scan requires. Now uses whatever the coordinator picks, and
-        // only falls back to the 5-day default if the field is left blank.
         customsDeadline: (deadlineInput ? new Date(deadlineInput) : new Date(Date.now() + 5 * 86400000)).toISOString(),
         status: 'PENDING',
         vendor: document.getElementById('shipmentVendor').value ? { id: parseInt(document.getElementById('shipmentVendor').value) } : null
@@ -189,7 +177,6 @@ async function loadVendors() {
         ? vendors.map(v => `<div class="mini-row"><span class="ref">${v.name}</span><span class="mini-meta">${v.contactEmail || ''} &middot; ${v.performanceRating.toFixed(1)}&#9733;</span></div>`).join('')
         : '<div class="alert-empty">No vendors registered yet</div>';
 
-    // feed the New Shipment vendor picker
     const vendorSelect = document.getElementById('shipmentVendor');
     if (vendorSelect) {
         const current = vendorSelect.value;
@@ -198,7 +185,6 @@ async function loadVendors() {
         if (current) vendorSelect.value = current;
     }
 
-    // feed the Add Inventory Item vendor picker (supplying vendor)
     const invVendorSelect = document.getElementById('invVendor');
     if (invVendorSelect) {
         const current = invVendorSelect.value;
@@ -207,7 +193,6 @@ async function loadVendors() {
         if (current) invVendorSelect.value = current;
     }
 
-    // feed the Team panel's vendor picker (for granting VENDOR_REP)
     window.__vendorsCache = vendors;
     document.querySelectorAll('.team-vendor-select').forEach(sel => {
         const current = sel.value;
@@ -309,9 +294,7 @@ async function editPrice(sku, currentPrice) {
     if (canSee('COORDINATOR,WAREHOUSE_MANAGER,CUSTOMER')) loadProductCatalog();
 }
 
-// Customer-safe product picker for the Place Order form — sku + name +
-// in-stock only, no internal quantities/reorder levels (see
-// InventoryResource.catalog()).
+
 async function loadProductCatalog() {
     const res = await fetch('api/inventory/catalog', { headers: authHeaders() });
     if (res.status === 401) return logout();

@@ -22,17 +22,21 @@ public class VendorResource {
     @POST
     @RolesAllowed({"COORDINATOR"})
     @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
     public Response register(Vendor vendor) {
         if (vendor == null || vendor.getName() == null || vendor.getName().isBlank()) {
             return Response.status(Response.Status.BAD_REQUEST).entity("Vendor name is required").build();
         }
         String email = vendor.getContactEmail();
-        if (email != null && !email.isBlank() && !EMAIL.matcher(email).matches()) {
+        if (email == null || email.isBlank()) {
+            return Response.status(Response.Status.BAD_REQUEST).entity("Contact email is required").build();
+        }
+        if (!EMAIL.matcher(email).matches()) {
             return Response.status(Response.Status.BAD_REQUEST).entity("Contact email is not valid").build();
         }
         try {
-            vendorService.registerVendor(vendor);
-            return Response.status(Response.Status.CREATED).build();
+            Vendor created = vendorService.registerVendor(vendor);
+            return Response.status(Response.Status.CREATED).entity(created).build();
         } catch (DuplicateVendorException e) {
             return Response.status(Response.Status.CONFLICT).entity(e.getMessage()).build();
         }

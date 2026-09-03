@@ -17,11 +17,7 @@ import java.util.Set;
 @Stateless
 public class UserServiceBean implements UserService {
 
-    // Roles a coordinator may grant from the Team panel. COORDINATOR itself
-    // is deliberately excluded from here too — promoting someone to
-    // coordinator is left to the seeded account / direct DB action, so there
-    // is always exactly one deliberate path to the highest privilege level,
-    // not two.
+
     private static final Set<String> GRANTABLE_ROLES = Set.of(
             "CUSTOMS_AGENT", "WAREHOUSE_MANAGER", "VENDOR_REP", "CUSTOMER"
     );
@@ -75,9 +71,6 @@ public class UserServiceBean implements UserService {
         }
         user.setRoles(filtered);
 
-        // VENDOR_REP is the only role tied to a specific company — without
-        // this, a vendor rep account had no way to be scoped to their own
-        // employer's shipments at all.
         if (filtered.contains("VENDOR_REP") && vendorId != null) {
             user.setVendor(em.find(Vendor.class, vendorId));
         } else if (!filtered.contains("VENDOR_REP")) {

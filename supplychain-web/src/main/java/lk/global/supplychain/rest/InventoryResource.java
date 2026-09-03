@@ -22,8 +22,7 @@ public class InventoryResource {
     @EJB
     private VendorService vendorService;
 
-    // Full operational view — internal roles only (exact stock counts,
-    // reorder thresholds, etc. shouldn't be customer-visible).
+
     @GET
     @RolesAllowed({"COORDINATOR", "WAREHOUSE_MANAGER"})
     @Produces(MediaType.APPLICATION_JSON)
@@ -35,7 +34,7 @@ public class InventoryResource {
         public String sku;
         public String name;
         public boolean inStock;
-        public double unitPrice; // customer needs this to decide before ordering
+        public double unitPrice;
 
         public CatalogItem(InventoryItem item) {
             this.sku = item.getSku();
@@ -45,8 +44,7 @@ public class InventoryResource {
         }
     }
 
-    // Minimal, customer-safe catalog — just enough to pick a product when
-    // placing an order. No quantities, no reorder levels, no vendor info.
+
     @GET
     @Path("/catalog")
     @RolesAllowed({"COORDINATOR", "WAREHOUSE_MANAGER", "CUSTOMER"})
@@ -77,9 +75,7 @@ public class InventoryResource {
         if (item.getUnitPrice() < 0) {
             return Response.status(Response.Status.BAD_REQUEST).entity("Unit price cannot be negative").build();
         }
-        // incoming item.vendor (if any) is a detached JSON stub with only an
-        // id — re-fetch the managed entity, same reasoning as
-        // ShipmentServiceBean.createShipment for shipment.vendor.
+
         if (item.getVendor() != null && item.getVendor().getId() != null) {
             Vendor vendor = vendorService.getVendor(item.getVendor().getId());
             item.setVendor(vendor);

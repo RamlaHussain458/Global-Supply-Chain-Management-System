@@ -34,9 +34,7 @@ class JwtSupportTest {
 
     @Test
     void expiredTokenIsRejected() {
-        // build a token with the same secret/algorithm as JwtSupport, but
-        // an expiry in the past, to prove expiry is actually enforced
-        // rather than assumed.
+
         String expiredToken = JWT.create()
                 .withSubject("carol@example.com")
                 .withClaim("roles", "CUSTOMS_AGENT")
@@ -49,14 +47,12 @@ class JwtSupportTest {
     @Test
     void tamperedPayloadFailsVerification() {
         String token = JwtSupport.generate("alice@example.com", Set.of("ADMIN"));
-        // flip the last few characters of the signature segment
         String tampered = token.substring(0, token.length() - 4) + "abcd";
         assertThrows(JWTVerificationException.class, () -> JwtSupport.verify(tampered));
     }
 
     @Test
     void tokenSignedWithADifferentSecretIsRejected() {
-        // simulates a forged token created without knowledge of the real secret
         String forged = JWT.create()
                 .withSubject("attacker@example.com")
                 .withClaim("roles", "ADMIN")

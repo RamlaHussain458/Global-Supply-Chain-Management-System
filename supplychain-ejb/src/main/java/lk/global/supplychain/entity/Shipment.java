@@ -39,8 +39,8 @@ public class Shipment {
     @ManyToOne
     private User coordinator;
 
-    private String hsCode;        //Harmonized System code (classifies the goods for customs)
-    private double declaredValue; //declared valu of the shipment contents,for duty/tax assessment
+    private String hsCode;
+    private double declaredValue; //declared valu of the shipment contents for tax assessment
 
     public Long getId() {
         return id;
@@ -130,13 +130,6 @@ public class Shipment {
         this.declaredValue = declaredValue;
     }
 
-    // JPA entities should never rely on default (reference) equality once
-    // they cross persistence-context boundaries — two queries run outside a
-    // shared transaction can each hand back a *different* Java object for
-    // the same database row, and identity-based Set/List dedup then quietly
-    // fails (this was the cause of shipments appearing twice in the
-    // customer/vendor-rep view). Comparing by primary key fixes that
-    // regardless of which persistence context loaded each instance.
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

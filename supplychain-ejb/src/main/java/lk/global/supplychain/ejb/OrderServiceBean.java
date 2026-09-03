@@ -48,7 +48,6 @@ public class OrderServiceBean implements OrderService {
         order.setShipment(shipment);
         order.setCustomer(customer);
         order.setQuantity(quantity);
-        // snapshot the price now, at order time — see field comment on Order
         order.setUnitPrice(item.getUnitPrice());
         order.setTotalPrice(item.getUnitPrice() * quantity);
         order.setStatus(OrderStatus.PLACED);

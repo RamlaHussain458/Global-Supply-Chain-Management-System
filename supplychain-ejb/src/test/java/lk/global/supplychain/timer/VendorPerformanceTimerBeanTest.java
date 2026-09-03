@@ -45,7 +45,6 @@ class VendorPerformanceTimerBeanTest {
         when(em.createNamedQuery("Vendor.findAll", Vendor.class)).thenReturn(vendorQuery);
         when(vendorQuery.getResultList()).thenReturn(List.of(v));
 
-        // 1 on-time out of 5 shipments -> rating 1.0, below the 3.0 threshold
         List<Shipment> shipments = List.of(
                 shipmentWithStatus(ShipmentStatus.DELIVERED),
                 shipmentWithStatus(ShipmentStatus.DELAYED),

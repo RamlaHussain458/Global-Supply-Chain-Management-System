@@ -12,18 +12,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Global Supply Chain — Console</title>
+    <title>Global Supply Chain | Console</title>
     <link rel="stylesheet" href="assets/css/app.css">
 </head>
 <body>
 <header class="console-header">
     <div class="header-title">
-        <svg class="crest crest-header" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="1.4"/>
-            <path d="M24 8 L24 40 M8 24 L40 24" stroke="currentColor" stroke-width="1" opacity="0.5"/>
-            <path d="M13 30 L24 15 L35 30 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-            <circle cx="24" cy="24" r="2.4" fill="currentColor"/>
-        </svg>
+
         <div>
             <h1>Global Supply Chain</h1>
             <div class="route" id="roleLine">LOGISTICS CONSOLE // GLOBALTRADE-LK</div>
@@ -80,7 +75,7 @@
 
         <div class="panel" data-roles="COORDINATOR,CUSTOMER">
             <h2>Place Order</h2>
-            <p class="hint-line">Pick an open shipment and a product — the order ref is generated automatically.</p>
+            <p class="hint-line">Pick an open shipment and a product, the order ref is generated automatically.</p>
             <div class="form-row">
                 <select id="orderShipmentId">
                     <option value="">Select a shipment…</option>
@@ -137,7 +132,7 @@
 
         <div class="panel" data-roles="COORDINATOR">
             <h2>Timers</h2>
-            <p class="hint-line">Runs the scan/recalc immediately instead of waiting for its real schedule — useful for testing and demos.</p>
+            <p class="hint-line">Runs the scan/recalc immediately instead of waiting for its real schedule (For testing and demos) </p>
             <div class="form-row">
                 <button class="action-btn" onclick="runTimer('inventory-scan', this)">Run inventory low-stock scan</button>
                 <button class="action-btn" onclick="runTimer('shipment-delay-scan', this)">Run shipment delay scan</button>

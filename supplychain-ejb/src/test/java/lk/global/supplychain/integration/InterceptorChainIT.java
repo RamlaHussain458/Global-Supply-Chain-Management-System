@@ -18,17 +18,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * This is the one thing a Mockito interceptor test can never prove: that
- * the CDI interceptor binding (@Audited on VendorServiceBean) is actually
- * wired correctly in a real deployment. A typo in the binding annotation,
- * or a missing beans.xml entry, would still pass every unit test in
- * InterceptorUnitTest and silently do nothing here.
- *
- * Requires a running Payara/GlassFish server matching
- * src/test/resources/arquillian.xml. Run via Maven, not an IDE
- * single-test button: mvn verify -Parquillian-remote
- */
+
 @Tag("integration")
 @ExtendWith(ArquillianExtension.class)
 class InterceptorChainIT {
@@ -47,6 +37,7 @@ class InterceptorChainIT {
         String uniqueName = "IT-Interceptor-Vendor-" + System.currentTimeMillis();
         Vendor v = new Vendor();
         v.setName(uniqueName);
+        v.setContactEmail("it-interceptor-vendor@example.com");
 
         vendorService.registerVendor(v);
 

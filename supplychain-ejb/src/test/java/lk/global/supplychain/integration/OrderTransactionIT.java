@@ -9,6 +9,7 @@ import lk.global.supplychain.entity.InventoryItem;
 import lk.global.supplychain.entity.Order;
 import lk.global.supplychain.entity.Shipment;
 import lk.global.supplychain.entity.User;
+import lk.global.supplychain.exception.InsufficientInventoryException;
 import org.jboss.arquillian.container.test.api.Deployment;
 import org.jboss.arquillian.junit5.ArquillianExtension;
 import org.jboss.shrinkwrap.api.spec.JavaArchive;
@@ -20,17 +21,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/**
- * Proves what no Mockito unit test can prove: that
- * InsufficientInventoryException/ShipmentNotFoundException, both declared
- * @ApplicationException(rollback = true), actually undo the whole
- * container-managed transaction when they fire mid-flow — not just that
- * the exception type is thrown, but that no partial write survives it.
- *
- * Requires a running Payara/GlassFish server matching
- * src/test/resources/arquillian.xml. Run via Maven, not an IDE
- * single-test button: mvn verify -Parquillian-remote
- */
+
 @Tag("integration")
 @ExtendWith(ArquillianExtension.class)
 class OrderTransactionIT {
@@ -58,7 +49,14 @@ class OrderTransactionIT {
             item.setUnitPrice(10.0);
             inventoryService.addItem(item);
         } else {
-            existing.setQuantityOnHand(5);
+            int delta = 5 - existing.getQuantityOnHand();
+            if (delta != 0){
+                try {
+                    inventoryService.adjustStock(TEST_SKU,delta);
+                } catch (InsufficientInventoryException e) {
+                    throw new RuntimeException(e);
+                }
+            }
         }
     }
 
@@ -70,12 +68,9 @@ class OrderTransactionIT {
 
     @Test
     void placeOrder_rollsBackStockAdjustmentWhenShipmentDoesNotExist() {
-        // adjustStock happens INSIDE placeOrder's REQUIRED transaction, but
-        // the shipment lookup is checked first and throws before that —
-        // this specific test targets the "no partial write" guarantee for
-        // the earlier failure path.
+
         Order order = new Order();
-        Shipment unsavedShipment = new Shipment(); // id == null
+        Shipment unsavedShipment = new Shipment(); //id == null
         order.setShipment(unsavedShipment);
 
         assertThrows(Exception.class, () ->

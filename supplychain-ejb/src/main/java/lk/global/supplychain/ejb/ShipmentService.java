@@ -18,17 +18,6 @@ public interface ShipmentService {
     List<Shipment> findDelayedShipments();
     boolean canModify(Shipment shipment, User user);
     List<Shipment> listAll();
-
-    /**
-     * PENDING shipments (open to book onto) plus any shipment already tied
-     * to one of this customer's own orders (so they can track it once
-     * placed, regardless of its current status).
-     */
     List<Shipment> listVisibleToCustomer(Long customerId);
-
-    /**
-     * Shipments assigned to a given vendor — what that vendor's
-     * representative(s) should see, and nothing else.
-     */
     List<Shipment> listVisibleToVendor(Long vendorId);
 }

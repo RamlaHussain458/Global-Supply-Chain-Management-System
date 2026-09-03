@@ -40,9 +40,6 @@ public class VendorPerformanceTimerBean {
             double rating = (onTime * 5.0) / shipments.size();
             v.setPerformanceRating(Math.round(rating * 10.0) / 10.0);
 
-            // was previously silent — every other timer in this app raises an
-            // Alert when it finds something worth a human's attention; this
-            // one recalculated ratings but never surfaced a bad one.
             if (v.getPerformanceRating() < LOW_PERFORMANCE_THRESHOLD) {
                 boolean alreadyAlerted = !em.createNamedQuery("Alert.findUnresolvedFor", Alert.class)
                         .setParameter("entityType", "Vendor")

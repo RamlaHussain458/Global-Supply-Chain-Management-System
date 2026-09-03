@@ -18,13 +18,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-/**
- * Unit tests for ShipmentServiceBean, including regression coverage for the
- * two authorization bugs documented in canModify()'s comments: coordinators
- * other than the assigned one being wrongly rejected, and CUSTOMS_AGENT
- * never being granted access despite being allowed to call the REST
- * endpoint.
- */
+
 @ExtendWith(MockitoExtension.class)
 class ShipmentServiceBeanTest {
 
@@ -64,7 +58,7 @@ class ShipmentServiceBeanTest {
     @Test
     void updateStatus_rejectsCustomsClearedWithoutValidCustomsDocs() {
         Shipment shipment = validShipmentForCustoms();
-        shipment.setHsCode(null); // incomplete customs documentation
+        shipment.setHsCode(null); // incomplete customs doc
         when(em.find(Shipment.class, 1L)).thenReturn(shipment);
 
         assertThrows(CustomsComplianceException.class,
@@ -117,9 +111,6 @@ class ShipmentServiceBeanTest {
 
     @Test
     void canModify_allowsAnyCoordinatorNotJustTheAssignedOne() {
-        // regression test for the bug the in-code comment documents:
-        // canModify used to reject every coordinator except the exact
-        // assigned one.
         Shipment shipment = new Shipment();
         User assignedCoordinator = new User();
         assignedCoordinator.setId(1L);
@@ -134,8 +125,6 @@ class ShipmentServiceBeanTest {
 
     @Test
     void canModify_allowsCustomsAgent() {
-        // regression test: CUSTOMS_AGENT could call the REST endpoint via
-        // @RolesAllowed but used to be rejected by this programmatic check.
         Shipment shipment = new Shipment();
         User customsAgent = new User();
         customsAgent.setId(3L);

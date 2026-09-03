@@ -17,8 +17,6 @@ public class UserResource {
 
     public static class AssignRolesRequest {
         public Set<String> roles;
-        // Only meaningful when roles includes VENDOR_REP — which vendor
-        // company this account represents.
         public Long vendorId;
     }
 

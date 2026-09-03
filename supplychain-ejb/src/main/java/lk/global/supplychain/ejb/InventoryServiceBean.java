@@ -42,12 +42,6 @@ public class InventoryServiceBean implements InventoryService {
 
         item.setQuantityOnHand(newQty);
 
-        // was missing entirely — LOW_INVENTORY alerts were created once and
-        // then NEVER cleared, even after restocking: Alert.resolved had no
-        // path to ever become true. That also meant the dedup guard in
-        // InventoryLowStockTimerBean ("skip if already alerted") stayed
-        // permanently true, so a second dip below reorder level after a
-        // restock wouldn't even raise a fresh alert. Resolve on restock.
         if (newQty >= item.getReorderLevel()) {
             List<Alert> openAlerts = em.createNamedQuery("Alert.findUnresolvedFor", Alert.class)
                     .setParameter("entityType", "InventoryItem")

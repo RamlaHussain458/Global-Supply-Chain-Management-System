@@ -13,18 +13,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.logging.Logger;
 
-/**
- * Seeds one default COORDINATOR account on application startup so the app is
- * usable immediately after deployment, without needing to call /auth/register
- * blind. Runs once; safe to redeploy repeatedly (checks before inserting).
- *
- * Default login:
- *   email:    admin@globaltrade.lk
- *   password: Admin@123
- *
- * Change or remove this class before submitting/production use — a
- * hardcoded default credential is fine for local dev, not for a real deploy.
- */
+
 @Singleton
 @Startup
 public class AdminSeeder {

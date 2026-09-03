@@ -26,9 +26,7 @@ public class ShipmentResource {
     @EJB
     private UserService userService;
 
-    // Row-level authorization vs. @RolesAllowed's role-level check: these
-    // roles see every shipment; anyone else (currently just CUSTOMER) only
-    // sees what listVisibleToCustomer() returns for their own account.
+
     private boolean isPrivileged(SecurityContext ctx) {
         return ctx.isUserInRole("COORDINATOR")
                 || ctx.isUserInRole("WAREHOUSE_MANAGER")
@@ -43,17 +41,11 @@ public class ShipmentResource {
         if (error != null) {
             return Response.status(Response.Status.BAD_REQUEST).entity(error).build();
         }
-        // ref is optional from the client now — same reasoning as
-        // OrderResource's orderRef: asking a coordinator to invent a
-        // globally-unique ref by hand (shipmentRef has a unique constraint)
-        // is unnecessary friction; generate one unless they supplied their
-        // own (e.g. to match an external carrier booking reference).
+
         if (isBlank(shipment.getShipmentRef())) {
             shipment.setShipmentRef("SHIP-" + System.currentTimeMillis());
         }
-        // was never set — every shipment's coordinator was silently null,
-        // which meant the "assigned coordinator" half of canModify() could
-        // never actually match anything.
+
         User actor = userService.findByEmail(securityContext.getUserPrincipal().getName());
         shipment.setCoordinator(actor);
         shipmentService.createShipment(shipment);
@@ -66,6 +58,9 @@ public class ShipmentResource {
         if (isBlank(s.getDestination())) return "Destination is required";
         if (s.getOrigin() != null && s.getOrigin().equalsIgnoreCase(s.getDestination())) {
             return "Origin and destination cannot be the same";
+        }
+        if (s.getCustomsDeadline() == null) {
+            return "Customs deadline is required";
         }
         if (isBlank(s.getHsCode())) return "HS code is required";
         if (s.getDeclaredValue() <= 0) return "Declared value must be greater than zero";
@@ -115,11 +110,7 @@ public class ShipmentResource {
         if (actor == null) {
             return Response.ok(List.of()).build();
         }
-        // VENDOR_REP is not a customer relationship — was previously routed
-        // through listVisibleToCustomer(), which shows PENDING shipments
-        // company-wide plus "own" orders (a vendor rep has none), so a rep
-        // ended up seeing every other customer's open pending shipments
-        // instead of the ones their own company is actually carrying.
+
         if (securityContext.isUserInRole("VENDOR_REP")) {
             if (actor.getVendor() == null) {
                 return Response.ok(List.of()).build();
@@ -144,7 +135,6 @@ public class ShipmentResource {
             User actor = userService.findByEmail(email);
 
             Shipment shipment = shipmentService.getShipment(id);
-            // programmatic authorization — the check @RolesAllowed alone can't express
             if (!shipmentService.canModify(shipment, actor)) {
                 return Response.status(Response.Status.FORBIDDEN)
                         .entity("Only the assigned coordinator, a customs agent, or an admin may modify this shipment").build();

@@ -13,22 +13,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * Sets the JAX-RS SecurityContext for this request directly from the JWT's
- * claims — isUserInRole(role) just checks membership in the token's "roles"
- * claim. RolesAllowedDynamicFeature reads its role checks from exactly this
- * SecurityContext, so this is a complete, self-contained authorization
- * source: no container-level group, no web.xml <security-role>, no
- * glassfish-web.xml role-mapping property needed anywhere.
- *
- * Runs at the AUTHENTICATION filter priority so it executes before
- * RolesAllowedDynamicFeature's own filter (which runs at AUTHORIZATION).
- *
- * If the header is missing/invalid, this simply does nothing — the request
- * proceeds with the default (unauthenticated) SecurityContext, and
- * @RolesAllowed-protected endpoints correctly reject it; public endpoints
- * (register/login) are unaffected either way.
- */
+
 @Provider
 @Priority(Priorities.AUTHENTICATION)
 public class JwtSecurityContextFilter implements ContainerRequestFilter {
@@ -72,8 +57,7 @@ public class JwtSecurityContextFilter implements ContainerRequestFilter {
                 }
             });
         } catch (Exception e) {
-            // invalid/expired token — leave the default context; protected
-            // endpoints will correctly reject via @RolesAllowed.
+
         }
     }
 }

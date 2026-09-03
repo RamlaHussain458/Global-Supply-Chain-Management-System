@@ -17,10 +17,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
-/**
- * Covers ShipmentDelayScanTimerBean and InventoryLowStockTimerBean, the two
- * remaining @Schedule timers not covered by their own test class.
- */
+
 @ExtendWith(MockitoExtension.class)
 class ScanningTimerBeansTest {
 

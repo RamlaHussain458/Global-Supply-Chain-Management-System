@@ -23,18 +23,10 @@ public class Order {
     @ManyToOne
     private Shipment shipment;
 
-    // who placed this order — the row-level ownership check that scopes a
-    // CUSTOMER's view to only their own orders/shipments.
     @ManyToOne
     private User customer;
 
     private int quantity;
-
-    // Snapshot of the product's unit price at the moment of ordering, so a
-    // later price change on the catalog item doesn't rewrite history for
-    // orders already placed. This is the customer's own order price — not
-    // to be confused with Shipment.declaredValue, which is the customs
-    // valuation of an entire shipment's contents, not any one order.
     private double unitPrice;
     private double totalPrice;
 

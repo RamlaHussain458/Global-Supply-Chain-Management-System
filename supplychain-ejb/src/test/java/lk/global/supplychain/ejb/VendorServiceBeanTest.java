@@ -42,9 +42,26 @@ class VendorServiceBeanTest {
 
         Vendor incoming = new Vendor();
         incoming.setName("Acme Freight");
+        incoming.setContactEmail("ops@acmefreight.com");
 
         assertThrows(DuplicateVendorException.class, () -> newService().registerVendor(incoming));
         verify(em, never()).persist(any());
+    }
+
+    @Test
+    void registerVendor_rejectsMissingName() {
+        Vendor vendor = new Vendor();
+        vendor.setContactEmail("ops@acmelogistics.com");
+
+        assertThrows(IllegalArgumentException.class, () -> newService().registerVendor(vendor));
+    }
+
+    @Test
+    void registerVendor_rejectsMissingContactEmail() {
+        Vendor vendor = new Vendor();
+        vendor.setName("Acme Logistics");
+
+        assertThrows(IllegalArgumentException.class, () -> newService().registerVendor(vendor));
     }
 
     @Test
@@ -52,6 +69,7 @@ class VendorServiceBeanTest {
         stubFindByName(List.of());
         Vendor incoming = new Vendor();
         incoming.setName("New Vendor Co");
+        incoming.setContactEmail("contact@newvendorco.com");
 
         Vendor result = newService().registerVendor(incoming);
 

@@ -16,7 +16,7 @@ public class Vendor {
 
     private String name;
     private String contactEmail;
-    private double performanceRating; // 0.0–5.0, recalculated by VendorPerformanceTimer
+    private double performanceRating;
 
     public Long getId() {
         return id;

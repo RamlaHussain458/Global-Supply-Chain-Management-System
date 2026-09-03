@@ -21,10 +21,6 @@ public class InventoryItem {
     private String name;
     private int quantityOnHand;
     private int reorderLevel;
-
-    // Unit sell price — customer-facing, distinct from a shipment's
-    // customs declaredValue (which is the whole shipment's assessed value
-    // for duty purposes, not a per-item price).
     private double unitPrice;
 
     @ManyToOne

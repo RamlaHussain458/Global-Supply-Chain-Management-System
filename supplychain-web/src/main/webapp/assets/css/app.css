@@ -1,10 +1,4 @@
-/* ============================================================
-   Global Supply Chain — Logistics Console
-   Kraft-paper surfaces, ink-navy text, stamped status badges.
-   Sora for headings (clean, confident, not shouty), Inter for
-   body copy, monospace reserved for actual data — refs, SKUs,
-   timestamps — not for every label.
-   ============================================================ */
+
 
 @import url('https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
 
@@ -43,14 +37,7 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
-/* ---------- crest mark ---------- */
-.crest {
-    width: 34px;
-    height: 34px;
-    color: var(--ink);
-    margin-bottom: 12px;
-}
-.crest-header { width: 28px; height: 28px; color: var(--paper-panel); }
+
 
 /* ---------- login page ---------- */
 .login-shell {
@@ -169,8 +156,7 @@ body {
 .btn-primary:hover { background: var(--route-teal-d); transform: translateY(-1px); box-shadow: 0 4px 10px rgba(11,110,99,0.28); }
 .btn-primary:active { transform: translateY(0); }
 
-/* was margin: -6px 0 4px — the negative top margin pulled this note up
-   underneath the button above it instead of sitting below it. */
+
 .form-note {
     font-family: var(--font-body);
     font-size: 12px;

@@ -23,6 +23,13 @@ public class VendorServiceBean implements VendorService{
     @TransactionAttribute(TransactionAttributeType.REQUIRED)
     public Vendor registerVendor(Vendor vendor) throws DuplicateVendorException {
 
+        if (vendor.getName() == null || vendor.getName().isBlank()) {
+            throw new IllegalArgumentException("Vendor name is required");
+        }
+        if (vendor.getContactEmail() == null || vendor.getContactEmail().isBlank()) {
+            throw new IllegalArgumentException("Vendor contact email is required");
+        }
+
         boolean exists = !em.createNamedQuery("Vendor.findByName", Vendor.class)
                 .setParameter("name", vendor.getName())
                 .getResultList().isEmpty();

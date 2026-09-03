@@ -13,17 +13,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * Note: JwtSecurityContextFilter (a JAX-RS ContainerRequestFilter) now
- * independently sets the SecurityContext used by @RolesAllowed checks for
- * every REST call, so this container-level mechanism is no longer load-
- * bearing for API authorization — it's left in place because
- * notifyContainerAboutLogin(...) is still harmless/correct, and removing it
- * would be a bigger change than this fix calls for. If you want a fully
- * minimal security package later, this class and AppIdentityStore (which
- * already isn't wired into the JWT flow) are both candidates to simplify
- * away — worth a line in your critical-analysis writeup either way.
- */
+
 @ApplicationScoped
 public class JwtAuthMechanism implements HttpAuthenticationMechanism {
 

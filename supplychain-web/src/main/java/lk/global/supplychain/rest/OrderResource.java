@@ -59,13 +59,9 @@ public class OrderResource {
         if (actor == null) {
             return Response.status(Response.Status.UNAUTHORIZED).build();
         }
-        // was required as free text from the client — asking a customer to
-        // invent a globally-unique order ref (orderRef has a unique
-        // constraint) is bad UX and a collision waiting to happen. Generate
-        // one server-side unless the caller explicitly supplied their own
-        // (e.g. a coordinator matching an external PO number).
+
         if (req.order.getOrderRef() == null || req.order.getOrderRef().isBlank()) {
-            req.order.setOrderRef("ORD-" + System.currentTimeMillis());
+            req.order.setOrderRef("ORD-" + System.currentTimeMillis() + "-" + java.util.UUID.randomUUID().toString().substring(0, 8));
         }
         try {
             Order placed = orderService.placeOrder(req.order, req.sku, req.quantity, actor);

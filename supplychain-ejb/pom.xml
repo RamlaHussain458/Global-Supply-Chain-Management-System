@@ -55,7 +55,6 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- ===== Arquillian integration test dependencies ===== -->
         <dependency>
             <groupId>org.jboss.arquillian.junit5</groupId>
             <artifactId>arquillian-junit5-container</artifactId>
@@ -95,14 +94,7 @@
 
     <build>
         <plugins>
-            <!-- `mvn test` (and therefore `mvn package`/`mvn install` too):
-                 unit tests only. Surefire's own DEFAULT include pattern
-                 (**/*Test.java, **/Test*.java, **/*Tests.java,
-                 **/*TestCase.java) already does not match *IT.java files,
-                 so this exclude is technically redundant today — it's kept
-                 explicit so that stays true even if a future test class
-                 doesn't perfectly follow the *Test.java / *IT.java naming
-                 split. -->
+
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
@@ -111,18 +103,11 @@
                     <excludes>
                         <exclude>**/*IT.java</exclude>
                     </excludes>
-                    <!-- Mockito's inline mock maker (Byte Buddy) refuses to
-                         instrument classes when running on a JVM newer than
-                         it officially certifies for — this flag tells it to
-                         proceed anyway. Needed because this module targets
-                         Java 17 but is commonly run under a Java 21 JDK. -->
+
                     <argLine>-Dnet.bytebuddy.experimental=true</argLine>
                 </configuration>
             </plugin>
-            <!-- *IT.java (Arquillian, needs a running Payara reachable per
-                 src/test/resources/arquillian.xml) — only runs during
-                 `mvn verify -Parquillian-remote`, never on a plain
-                 `mvn test`/`mvn package`. -->
+
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
@@ -140,11 +125,6 @@
     </build>
 
     <profiles>
-        <!-- Activate with: mvn verify -Parquillian-remote
-             Requires a Payara instance already running locally, reachable
-             per src/test/resources/arquillian.xml, with the app's JDBC
-             pool configured. See SmokeTestIT's javadoc for the
-             recommended run order (SmokeTestIT first). -->
         <profile>
             <id>arquillian-remote</id>
         </profile>
